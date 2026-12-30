@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Argent picture palace</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="claude:search" content="The Argent, a movie browsing site styled as a golden age picture palace. Pick words on a lit marquee, or walk into twelve painted rooms, each with its own look and game, to find films by mood, story, place, era, look and occasion. Holds 170 films from 1922 to 2023 with original and painted posters, synopses, full credits, trailers, a world map and a double-bill planner. A film discovery site in the spirit of Jinni.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee+Inline&family=Chango&family=Cinzel+Decorative:wght@700&family=Federo&family=Grand+Hotel&family=Griffy&family=Jost:ital,wght@0,400;0,500;0,600;1,400&family=League+Gothic&family=Life+Savers:wght@800&family=Limelight&family=Playball&family=Racing+Sans+One&family=Rye&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#home">The Argent</a>
+  <nav aria-label="Main">
+    <a href="#rooms">Rooms</a><a href="#directory">Directory</a><a href="#map">Map</a><a href="#films">All films</a><a href="#programme">Programme <span id="count"></span></a>
+  </nav>
+  <form class="find" id="find" role="search"><label class="vh" for="q">Describe a film</label><input id="q" type="search" placeholder="Funny heist" autocomplete="off"><button>Find</button></form>
+</header>
+<main id="main" tabindex="-1"><p class="band">The doors are opening.</p></main>
+<footer><div class="in">
+  <div><h2>The Argent</h2><p>A first version, under a working name. Films sorted by what they feel like, not only by what shelf they're on.</p><button class="btn line" id="stickman" type="button"></button></div>
+  <p>Years, credits, running times and settings were read on each film's Wikipedia page. The moods, stories, synopses and descriptions are this site's own opinion.</p>
+  <p id="pictures">The rooms and painted posters were drawn for this site. Original posters come from Wikimedia Commons, and trailers from YouTube. <a href="#about">How it was sorted, and privacy</a>. By playing trailers here you accept <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's terms</a>.</p>
+</div></footer>
+<dialog id="pick" aria-labelledby="pickh"><header><h2 id="pickh"></h2><button class="x" id="pickx">Close</button></header><div class="chips" id="picks"></div></dialog>
+<script src="js/films.js"></script>
+<script src="js/emblems.js"></script>
+<script src="js/posters.js"></script>
+<script src="js/free-posters.js"></script>
+<script src="js/real-posters.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/taxonomy.js"></script>
+<script src="js/map-data.js"></script>
+<script src="js/credits.js"></script>
+<script src="js/synopses.js"></script>
+<script src="js/trailers.js"></script>
+<script src="js/find.js"></script>
+<script src="js/games.js"></script>
+<script src="js/trailer-player.js"></script>
+<script src="js/stick-wardrobe.js"></script>
+<script src="js/stick-acts.js"></script>
+<script src="js/stick.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
