@@ -61,6 +61,7 @@ const cache = {};
 function poster(f) {
   if (cache[f.id]) return cache[f.id];
   const face = f.face || FACE[f.room[0]], u = 'p' + f.n, r = rng(f.n * 7919 + 13), T = fitTitle(f.title, face, 208, 84, face === 'League Gothic' ? 74 : 54), lh = T.z * .98, top = 322 - 16 - lh * T.lines.length;
+  f.gap = 34 + Math.max(0, top - 177) / 2;                 /* where a trailer picture, 135 high, sits between the names and the title */
   return cache[f.id] = `<svg class="poster" viewBox="0 0 240 340" style="${palCSS(f.pal || palOf(f))}" aria-hidden="true"><defs><linearGradient id="${u}s" x2="0" y2="1"><stop stop-color="var(--c)" stop-opacity="0"/><stop offset=".5" stop-color="var(--c)" stop-opacity=".94"/></linearGradient></defs>
 <rect width="240" height="340" fill="var(--g)"/>${COMPS[f.comp](u, r)}
 <g transform="translate(${120 - 66} 78) scale(1.32)" class="emb">${EMB[f.emblem]}</g>
