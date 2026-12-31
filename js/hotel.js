@@ -5,7 +5,7 @@ const FH = 8.6, ROOF = 13 * FH, GOLD = '#f2c56a', T = self.THREE, sin = Math.sin
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t), glide = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 let R, scene, cam, mats = {}, W = 1, H = 1, small, calm, on = false, box = null, last = 0, dead = false;
 let lobby, doorL, doorR, needle, car, gateL, gateR, shaft, flats = [], room = null, sky, moon, land, prize, cases = [], glows = [], motes, carLamp, roomDust, shards;
-const S = { y: 0, z: 0, out: 0, view: 1, doors: 0, gate: 0, pan: 0, panTo: 0, shake: 0, lights: 0, place: 'lobby', lift: 0, fly: 0 };   /* where everything is right now */
+const S = { y: 0, z: 0, out: 0, view: 1, doors: 0, gate: 0, pan: 0, panTo: 0, shake: 0, lights: 0, place: 'lobby', lift: 0, fly: 0, words: 0, walk: 0 };   /* where everything is right now */
 
 /* ---------- time ---------- */
 const tasks = []; let hurry = 1;
@@ -183,12 +183,13 @@ function look(now) {
   const f = cam.userData, t = now / 1000, L = S.view, br = calm ? 0 : 1, wob = S.shake * br;
   if (S.place === 'land') { eye.set(LAND[0] + S.pan * 2.6 + sin(t * .4) * .12 * br, LAND[1] + 3.3, 0); aim.set(LAND[0], LAND[1] + 2.7, LAND[2] - 7.4); cam.fov = f.wide; const tan = Math.tan(f.wide * PI / 360), D = Math.max(8.4 / (2 * tan * (1 - f.lift * 2)), 6 / (2 * tan * W / H)); eye.z = LAND[2] + mix(13, D - 7.4, S.fly); aim.y = eye.y = LAND[1] + 3.3; shift(0, -f.lift * H); }
   else {
-    /* view 1 is the lobby, 0 is inside the lift; out carries you on into a room */
-    const z = mix(mix(-.55, -4.1, S.out), f.far + S.lights0 * 3, L), y = mix(S.y + 1.75, 2.35, L);
-    eye.set(S.pan * (mix(.12, 1.5, S.out)) * (1 - L) + sin(t * .33) * .05 * br * (1 - L) + S.pan * .7 * L + sin(t * 31) * .012 * wob, y + sin(t * .5) * .03 * br + sin(t * 37) * .014 * wob, z);
+    /* view 1 is the lobby, 0 is inside the lift. words: the doors are open and the room's name is up, but you
+       haven't moved. out carries you through the doors, and walk on into the painting. */
+    const z = mix(mix(mix(-.55, f.stand, S.words), -4.1, S.out) - S.walk * 6.4, f.far + S.lights0 * 3, L), y = mix(S.y + 1.75, 2.35, L);
+    eye.set(S.pan * (mix(mix(.12, .4, S.words), 1.5, S.out)) * (1 - L) + sin(t * .33) * .05 * br * (1 - L) + S.pan * .7 * L + sin(t * 31) * .012 * wob, y + sin(t * .5) * .03 * br + sin(t * 37) * .014 * wob, z);
     aim.set(mix(eye.x * mix(.2, .45, S.out), S.pan * .1, L), mix(S.y + 1.75 + S.tilt, 2.35, L), z - 6);
     if (S.fly) { const u = S.fly, a = ease(clamp((u - .2) / .42, 0, 1)); eye.z = mix(eye.z, MOON[2] + 26, u ** 3) - 6 * ease(Math.min(1, u * 4)); aim.set(eye.x * .4, eye.y + 1.2, eye.z - 20); eye.y = mix(eye.y, MOON[1], u ** 2.1); const d = eye.distanceTo(moon.position); aim.y = mix(eye.y - 2.4 * Math.min(1, u * 6), eye.y + (MOON[1] - eye.y) / d * 20, a); aim.z = eye.z - mix(20, (eye.z - MOON[2]) / d * 20, a); }
-    cam.fov = mix(f.wide, f.near, L); shift(f.sx * L, f.sy * L - f.lift * H * S.out * (1 - L));
+    cam.fov = mix(f.wide, f.near, L) + S.walk * 16; shift(f.sx * L, f.sy * L - f.lift * H * S.words * f.up * (1 - L));
   }
   cam.position.copy(eye); cam.lookAt(aim);
 }
@@ -197,7 +198,7 @@ function shift(x, y) { cam.setViewOffset(W, H, -x, -y, W, H); }
 function measure() {
   if (!R || !R.domElement.parentNode?.offsetWidth) return;   /* put away while another page is open */
   if (!R) return; const c = R.domElement, r = c.parentNode.getBoundingClientRect(); W = r.width; H = r.height; R.setSize(W, H, false); const f = cam.userData, A = W / H; cam.aspect = A;
-  f.near = 40; f.wide = clamp(2 * Math.atan(Math.tan(.44) / A) * 180 / PI, 46, 76); const g = box.getBoundingClientRect(), gw = g.width, gh = g.height, ppm = Math.min(gw / 3.7, gh / (gw > gh * 1.1 ? 6.5 : 7.5)), tan = Math.tan(f.near * PI / 360); f.far = H / (2 * tan * ppm);
+  f.near = 40; f.wide = clamp(2 * Math.atan(Math.tan(.44) / A) * 180 / PI, 46, 76); const g = box.getBoundingClientRect(), gw = g.width, gh = g.height, ppm = Math.min(gw / 3.7, gh / (gw > gh * 1.1 ? 6.5 : 7.5)), tan = Math.tan(f.near * PI / 360); f.far = H / (2 * tan * ppm); f.stand = A < 1 ? .9 : .75; f.up = A < 1 ? 1 : .62;
   f.sx = g.left + gw / 2 - (r.left + W / 2); f.sy = g.top - r.top + gh / 2 + 3.35 * ppm - (H / 2 + 2.35 * ppm);
   for (const k in stock) hang(stock[k]);
 }
@@ -211,7 +212,7 @@ function frame(now) {
 let slow = 0, dots = 1; const pace = dt => { if (dt > .03) slow++; else slow = Math.max(0, slow - .5); if (slow > 24 && dots > .8) { slow = 0; dots = Math.max(.8, dots * .8); R.setPixelRatio(dots); measure(); } };
 function step(dt, now) {
   for (let i = tasks.length; i--;) { const k = tasks[i]; k.t += dt * 1000 * hurry; const u = Math.min(1, k.t / k.ms); k.f(u); if (u === 1) { tasks.splice(i, 1); k.ok(); } }
-  const t = now / 1000; S.pan = mix(S.pan, S.panTo + (S.out > .9 && !held && !calm ? sin(t * .22) * f0() : 0), 1 - Math.exp(-dt * 3.2));
+  const t = now / 1000; S.pan = mix(S.pan, S.panTo + (S.words > .9 && !held && !calm ? sin(t * .22) * f0() : 0), 1 - Math.exp(-dt * 3.2));
   doorL.position.x = -S.doors * 1.27; doorR.position.x = S.doors * 1.27; const g = 1 - S.gate * .87; gateL.scale.x = gateR.scale.x = g; gateL.position.x = -(1 - g) * 1.26; gateR.position.x = (1 - g) * 1.26; needle.rotation.z = PI / 2 - (S.y / FH <= .4 ? .02 : (clamp(S.y / FH, .5, 13) - .5) / 13 * PI);
   car.position.y = S.y; const inn = S.y > 2 || S.view < .02, floorNow = S.y / FH; lobby.visible = S.place === 'in' || S.place === 'lobby' ? S.y < 9 : false; const u = lobby.userData.under; u.visible = lobby.visible && S.view > .03; for (const [a, b] of lobby.userData.pairs) { b.position.x = a.position.x; b.rotation.z = a.rotation.z; }
   car.visible = S.place !== 'land' && S.fly < .3; shaft.visible = car.visible && S.view < .98 && S.out < .97; land.visible = S.place === 'land'; sky.visible = S.place !== 'land' && S.y > 12.3 * FH;
@@ -230,7 +231,7 @@ const f0 = () => W < H ? .75 : .35; let held = false, lobbyLamp;
 
 /* ---------- riding ---------- */
 let busy = false, heard = () => {}; const tell = (what, x) => halted || heard(what, x);
-async function board() { if (S.view < .01) { if (S.out > 0) { await go('out', 0, 1000); await go('gate', 0, 480); } return; } tell('board'); S.panTo = 0; await go('doors', 1, 1000); await Promise.all([go('view', 0, 1900), run(1500, () => {})]); S.place = 'in'; }
+async function board() { if (S.view < .01) { if (S.words > 0 || S.out > 0) { S.panTo = 0; await Promise.all([go('words', 0, 620), S.out > 0 && go('out', 0, 620)]); await go('gate', 0, 480); } return; } tell('board'); S.panTo = 0; await go('doors', 1, 1000); await Promise.all([go('view', 0, 1900), run(1500, () => {})]); S.place = 'in'; }
 async function travel(y, per = 300) {
   const from = S.y, n = Math.abs(y - from) / FH, dir = Math.sign(y - from); if (!n) return; let was = -1; tell('move', dir); run(700, u => { S.shake = u; });
   await run(1300 + n * per, u => { S.y = mix(from, y, u); S.tilt = dir * .22 * sin(u * PI); const k = Math.round(S.y / FH); if (k !== was) { was = k; tell('pass', k); } }, u => u < .5 ? 2.6 * u ** 2.38 : 1 - 2.6 * (1 - u) ** 2.38);
@@ -239,14 +240,14 @@ async function travel(y, per = 300) {
 async function ride(i) {
   if (busy) return false; busy = true; hurry = 1; try {
     if (S.place === 'land') await leaveMoon(); const ready = loadRoom(i); await board(); const old = room; room = await ready; room.userData.ready = true; if (old && old !== room) old.userData.ready = false; weather(i);
-    await travel((i + 1) * FH); tell('ding', i); await go('gate', 1, 720); S.panTo = 0; tell('arrive', i); await go('out', 1, 1700);
+    await travel((i + 1) * FH); tell('ding', i); await go('gate', 1, 720); S.panTo = 0; tell('arrive', i); await go('words', 1, 900);
   } finally { busy = false; hurry = 1; halted = false; } return true;
 }
 async function home() {
   if (busy) return false; busy = true; hurry = 1; try { if (S.place === 'land') await leaveMoon(); else await board(); await travel(0, 210); tell('ding', -1); S.doors = 1; await go('view', 1, 1700); S.place = 'lobby'; await go('doors', 0, 900); tell('lobby'); } finally { busy = false; hurry = 1; halted = false; } return true;
 }
 /* Straight back to the lobby, with no ride, for when someone comes in from another page. */
-function reset() { const left = tasks.splice(0); if (busy) halted = new Error('called off'); left.forEach(k => { k.f(1); busy ? k.no(halted) : k.ok(); }); room && (room.userData.ready = false, room.visible = false); room = null; Object.assign(S, { y: 0, z: 0, out: 0, view: 1, doors: 0, gate: 0, pan: 0, panTo: 0, shake: 0, tilt: 0, fly: 0, turn: 0, place: 'lobby' }); shards.visible = false; fade.style.opacity = 0; }
+function reset() { const left = tasks.splice(0); if (busy) halted = new Error('called off'); left.forEach(k => { k.f(1); busy ? k.no(halted) : k.ok(); }); room && (room.userData.ready = false, room.visible = false); room = null; Object.assign(S, { y: 0, z: 0, out: 0, view: 1, doors: 0, gate: 0, pan: 0, panTo: 0, shake: 0, tilt: 0, fly: 0, turn: 0, words: 0, walk: 0, place: 'lobby' }); shards.visible = false; fade.style.opacity = 0; }
 const fade = document.createElement('div'); fade.className = 'flash3';
 const wash = async f => { await run(420, u => { fade.style.opacity = u; }, u => u); if (calm) fade.style.opacity = 0; f(); await run(700, u => { fade.style.opacity = 1 - u; }, u => u); };
 async function toMoon(film) {
@@ -254,10 +255,10 @@ async function toMoon(film) {
     await setPrize(film); if (S.place !== 'land') { await board(); const from = S.y, n = (ROOF - from) / FH; let was = -1; tell('move', 1); run(600, u => { S.shake = u * 1.8; });
       await run(1500 + n * 190, u => { S.y = mix(from, ROOF + 1, u); S.tilt = .3 * u; const k = Math.round(S.y / FH); if (k !== was) { was = k; tell('pass', k); } }, u => u ** 2.1);
       shards.userData.t = 0; shards.visible = !calm; tell('roof'); S.gate = 1; run(900, u => { S.shake = 1.8 * (1 - u); }); await run(5200, u => { S.fly = u; S.y = ROOF + 1; }, u => u); }
-    await wash(() => { S.place = 'land'; S.fly = 0; S.view = 0; S.out = 0; S.turn = .9; S.panTo = 0; room && (room.userData.ready = false); room = null; tell('landed'); }); run(1500, u => { S.turn = .9 * (1 - u); }); await run(2300, u => { S.fly = u; }); tell('moon', film);
+    await wash(() => { S.place = 'land'; S.fly = 0; S.view = 0; S.out = 0; S.words = 0; S.turn = .9; S.panTo = 0; room && (room.userData.ready = false); room = null; tell('landed'); }); run(1500, u => { S.turn = .9 * (1 - u); }); await run(2300, u => { S.fly = u; }); tell('moon', film);
   } finally { busy = false; hurry = 1; halted = false; } return true;
 }
-async function leaveMoon() { tell('leave'); await wash(() => { S.place = 'in'; S.fly = 0; S.view = 0; S.out = 0; S.gate = 0; S.tilt = 0; S.y = 12.7 * FH; }); }
+async function leaveMoon() { tell('leave'); await wash(() => { S.place = 'in'; S.fly = 0; S.view = 0; S.out = 0; S.words = 0; S.gate = 0; S.tilt = 0; S.y = 12.7 * FH; }); }
 async function setPrize(f) { const m = prize.userData.pic.material; m.map?.dispose(); m.map = tex(await PAINT.posterOf(f)); m.color.set('#fff'); m.needsUpdate = true; }
 async function another(f) { if (busy) return; busy = true; try { await run(420, u => { S.turn = u * PI / 2; }); await setPrize(f); await run(520, u => { S.turn = -PI / 2 * (1 - u); }); } finally { busy = false; halted = false; } tell('moon', f); }
 let hung = []; async function posters(l) { hung = l; await Promise.all(cases.map(async (c, i) => { const f = l[i]; c.userData.film = f?.id; if (!f) { c.material.map = null; c.material.color.set('#15100a'); c.material.needsUpdate = true; return; } const map = tex(await PAINT.posterOf(f)); if (hung !== l) return; const flip = on && !calm; if (flip) await run(180 + i * 50, u => { c.rotation.y = u * PI / 2; }); c.rotation.y = 0; c.material.map = map; c.material.color.set('#e9dcc2'); c.material.needsUpdate = true; if (flip) await run(260, u => { c.rotation.y = -PI / 2 * (1 - u); }); })); }
@@ -267,16 +268,18 @@ async function open(holder, gap, tellMe) {
   box = gap; heard = tellMe; calm = matchMedia('(prefers-reduced-motion:reduce)').matches; small = Math.min(innerWidth, innerHeight) < 620;
   const c = document.createElement('canvas'); R = new T.WebGLRenderer({ canvas: c, antialias: !small || devicePixelRatio < 2, powerPreference: 'high-performance' }); dots = Math.min(devicePixelRatio || 1, small ? 1.75 : 1.6); R.setPixelRatio(dots); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
   c.setAttribute('aria-hidden', 'true'); holder.prepend(c); holder.append(fade); c.addEventListener('webglcontextlost', e => { e.preventDefault(); dead = true; tell('dead'); });
-  scene = new T.Scene(); scene.background = new T.Color('#070505'); cam = new T.PerspectiveCamera(40, 1, .05, 420); Object.assign(cam.userData, { lift: 0, up: 0, far: 9, wide: 60, near: 40, sx: 0, sy: 0 }); Object.assign(S, { lights0: 0, tilt: 0, turn: 0 });
+  scene = new T.Scene(); scene.background = new T.Color('#070505'); cam = new T.PerspectiveCamera(40, 1, .05, 420); Object.assign(cam.userData, { lift: 0, up: 1, stand: .5, far: 9, wide: 60, near: 40, sx: 0, sy: 0 }); Object.assign(S, { lights0: 0, tilt: 0, turn: 0 });
   materials(); buildLobby(); buildCar(); buildShaft(); buildAir(); buildSky(); buildLand(); lobbyLamp = new T.PointLight('#ffcf95', 26, 16, 1.6); lobbyLamp.position.set(0, 5, 4.4); scene.add(lobbyLamp, new T.HemisphereLight('#ffdfb0', '#1a0f0a', .5));
   measure(); new ResizeObserver(measure).observe(holder); addEventListener('resize', measure);
   /* lean with the pointer, or drag on a phone */
   let x0 = 0, p0 = 0, moved = 0; c.addEventListener('pointerdown', e => { held = true; x0 = e.clientX; p0 = S.panTo; moved = 0; hurry = busy ? 5 : 1; });
   addEventListener('pointermove', e => { if (busy) return; if (held) { const d = e.clientX - x0; moved = Math.max(moved, Math.abs(d)); S.panTo = clamp(p0 - d / W * 3.4, -1.25, 1.25); } else if (e.pointerType === 'mouse') S.panTo = clamp((e.clientX / innerWidth - .5) * 1.5, -1, 1); });
-  const up = e => { if (!held) return; held = false; if (S.place === 'lobby' && !busy) { S.panTo = 0; if (moved < 8 && e.type === 'pointerup') { const r = c.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / W * 2 - 1, 1 - (e.clientY - r.top) / H * 2), cam); const hit = ray.intersectObjects([doorL, doorR, ...cases], true)[0]?.object; if (hit) cases.includes(hit) ? hit.userData.film && tell('film', hit.userData.film) : tell('doors'); } } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  const up = e => { if (!held) return; held = false; if (S.place === 'in' && !busy && S.words > .9 && moved < 8 && e.type === 'pointerup') return tell('through'); if (S.place === 'lobby' && !busy) { S.panTo = 0; if (moved < 8 && e.type === 'pointerup') { const r = c.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / W * 2 - 1, 1 - (e.clientY - r.top) / H * 2), cam); const hit = ray.intersectObjects([doorL, doorR, ...cases], true)[0]?.object; if (hit) cases.includes(hit) ? hit.userData.film && tell('film', hit.userData.film) : tell('doors'); } } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   on = true; last = performance.now(); requestAnimationFrame(frame); buildFlats();
   S.lights0 = calm ? 0 : 1; run(2600, u => { S.lights = u; }); run(3000, u => { S.lights0 = 1 - u; }, u => 1 - (1 - u) ** 3);
 }
+/* Out through the doors, u from 0 to 1. The page draws over this as you go; walk(0) puts you back in the lift. */
+function walk(u) { S.panTo = 0; S.pan *= .9; S.out = ease(clamp(u / .55, 0, 1)); S.walk = clamp((u - .25) / .75, 0, 1) ** 2.2; S.words = 1 - S.out; S.shake = u && u < 1 ? .5 * sin(u * PI) : 0; }
 const off = e => { if (e?.message !== 'called off') throw e; return false; };
-return { sim: step, info: () => [R.info.render.calls, R.info.render.triangles, R.info.memory.textures], open, ride: i => ride(i).catch(off), home: () => home().catch(off), reset, toMoon: f => toMoon(f).catch(off), another: f => another(f).catch(off), posters: l => posters(l).catch(off), cover, measure, S, get busy() { return busy; }, set awake(v) { on = v; last = performance.now(); }, step: (dt, now) => { step(dt, now); R.render(scene, cam); }, hurry: () => { hurry = 5; }, get hall() { return room?.userData.i; } };
+return { sim: step, info: () => [R.info.render.calls, R.info.render.triangles, R.info.memory.textures], open, ride: i => ride(i).catch(off), home: () => home().catch(off), reset, toMoon: f => toMoon(f).catch(off), another: f => another(f).catch(off), posters: l => posters(l).catch(off), cover, measure, walk, S, get busy() { return busy; }, set awake(v) { on = v; last = performance.now(); }, step: (dt, now) => { step(dt, now); R.render(scene, cam); }, hurry: () => { hurry = 5; }, get hall() { return room?.userData.i; } };
 })();

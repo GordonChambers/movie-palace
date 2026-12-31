@@ -37,7 +37,7 @@ const arrival = html => { const a = $('#arrive'); a.innerHTML = html; if (solid)
 const dress = () => STICK.page(floorNow === 'moon' ? 'moon' : floorNow === null ? 'lift' : HALLS[floorNow].id);
 function showRoom(i) {
   const r = HALLS[i], l = any() ? on(i) : [], rest = r.films.filter(f => !l.includes(f)); hud(i + 1, r.name);
-  arrival(`<div><p class="kind">Floor ${i + 1}. ${esc(r.kind)}</p><h2 tabindex="-1">${esc(r.name)}</h2><p class="line">${esc(r.line)}</p><div class="ctl"><a class="btn" href="#room-${r.id}">Step in</a>${i < 11 ? `<button type="button" class="btn line" data-ride="${i + 1}" aria-label="Up to ${esc(HALLS[i + 1].name)}">Up one</button>` : '<button type="button" class="btn line" data-moon>Up to the moon</button>'}${i ? `<button type="button" class="btn line" data-ride="${i - 1}" aria-label="Down to ${esc(HALLS[i - 1].name)}">Down one</button>` : ''}<button type="button" class="btn quiet" data-home>Lobby</button></div></div><div><p class="why">${l.length ? `${count(l.length, 'film')} here for your words` : any() ? 'Nothing here for those words, but these live on this floor' : `${count(r.films.length, 'film')} live on this floor`}</p><div class="reel">${l.map(f => card(f, 'match')).join('')}${rest.slice(0, 10).map(f => card(f)).join('')}</div></div>`);
+  arrival(`<div><p class="kind">Floor ${i + 1}. ${esc(r.kind)}</p><h2 tabindex="-1">${esc(r.name)}</h2><p class="line">${esc(r.line)}</p><div class="ctl"><a class="btn" data-step="${i}" href="#room-${r.id}">Step in</a>${i < 11 ? `<button type="button" class="btn line" data-ride="${i + 1}" aria-label="Up to ${esc(HALLS[i + 1].name)}">Up one</button>` : '<button type="button" class="btn line" data-moon>Up to the moon</button>'}${i ? `<button type="button" class="btn line" data-ride="${i - 1}" aria-label="Down to ${esc(HALLS[i - 1].name)}">Down one</button>` : ''}<button type="button" class="btn quiet" data-home>Lobby</button></div></div><div><p class="why">${l.length ? `${count(l.length, 'film')} here for your words` : any() ? 'Nothing here for those words, but these live on this floor' : `${count(r.films.length, 'film')} live on this floor`}</p><div class="reel">${l.map(f => card(f, 'match')).join('')}${rest.slice(0, 10).map(f => card(f)).join('')}</div></div>`);
 }
 function showMoon(f) { arrival(`<div><p class="kind">The moon. Waiting for you up here</p><h2 tabindex="-1">${esc(f.title)}</h2><p class="line">${f.year}. ${esc(f.text)}</p></div><div class="ctl"><a class="btn" href="#film-${f.id}">See the film</a><button type="button" class="btn line" data-again>Another one</button><button type="button" class="btn quiet" data-home>Back to earth</button></div>`); }
 function news(what, x) {
@@ -45,13 +45,14 @@ function news(what, x) {
   else if (what === 'move') { state('riding'); act(x > 0 ? async c => { await c.play('cower', 900, 'wow'); await c.play('idle', 300, 'glad'); } : async c => { await c.play('hop', 560, 'wow'); await c.play('fall', 800, 'wow'); await c.play('idle', 300, 'glad'); }); }
   else if (what === 'pass') hud(x < 1 ? 'L' : x > 12 ? '☾' : x, x < 1 ? 'The lobby' : x > 12 ? 'Hold on to your hat' : HALLS[x - 1].name);
   else if (what === 'ding') MUSIC.bell(x >= 0);
-  else if (what === 'arrive') { floorNow = x; showRoom(x); if (shown) dress(); setTimeout(() => { if (floorNow !== x) return; state('up'); if (shown) $('#arrive h2')?.focus({ preventScroll: true }); }, calm() ? 0 : 900); }
+  else if (what === 'arrive') { floorNow = x; showRoom(x); if (shown) dress(); setTimeout(() => { if (floorNow !== x) return; state('up'); if (shown) $('#arrive h2')?.focus({ preventScroll: true }); }, calm() ? 0 : 420); }
   else if (what === 'roof') hud('☾', 'Mind the skylight');
   else if (what === 'landed') { floorNow = 'moon'; if (shown) dress(); showMoon(prizeFilm); }
   else if (what === 'moon') { showMoon(x); state('up'); MUSIC.bell(); if (shown) $('#arrive h2')?.focus({ preventScroll: true }); }
   else if (what === 'leave') state('riding');
   else if (what === 'lobby') { floorNow = null; state('lobby'); if (solid) HOTEL.cover(0); if (shown) { dress(); $('#up').focus({ preventScroll: true }); } }
   else if (what === 'doors') ride(best());
+  else if (what === 'through') stepIn(floorNow);
   else if (what === 'film') location.hash = 'film-' + x;
   else if (what === 'dead') { solid = false; hotel.classList.add('flat', 'ready'); }
 }
@@ -72,10 +73,21 @@ function goHome() {
   top(); if (hotel.classList.contains('lobby')) return;
   if (solid) return after(() => { if (hotel.classList.contains('lobby')) return; state('riding'); hud('↓', 'Down to the lobby'); HOTEL.home(); }); $('#view').style.removeProperty('--room'); news('lobby');
 }
+/* Out through the lift doors. js/step.js draws each room's way in; while it fills the screen, the page changes. */
+function stepIn(i) {
+  const id = HALLS[i]?.id; if (!id || self.STEP?.on) return; const there = () => { location.hash = 'room-' + id; };
+  if (calm() || !self.STEP || riding()) return there(); const view = $('#view'); hotel.classList.add('through'); MUSIC.whoosh(); act(async c => { await c.play('cower', 700, 'wow'); await c.play('idle', 300, 'glad'); });
+  STEP.go(id, u => solid ? HOTEL.walk(u) : view.style.transform = `scale(${1 + u ** 3 * 1.4})`, async () => {
+    if (shown) { const turned = new Promise(ok => addEventListener('hashchange', () => setTimeout(ok, 0), { once: true })); there(); await Promise.race([turned, new Promise(ok => setTimeout(ok, 1500))]); }
+    await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); hotel.classList.remove('through'); view.style.transform = ''; if (solid) HOTEL.walk(0);
+  });
+}
+const riding = () => solid && HOTEL.busy;
 /* Back to the lobby with no ride, when someone comes in from another page. */
 function reset() { next = null; if (solid) HOTEL.reset(); $('#view').style.removeProperty('--room'); floorNow = null; state('lobby'); if (solid) HOTEL.cover(0); }
 
 hotel.addEventListener('click', e => {
+  const a = e.target.closest('a[data-step]'); if (a && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)) { e.preventDefault(); return stepIn(+a.dataset.step); }
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.ride) ride(+d.ride);
   else if (b.id === 'up') ride(best());
@@ -103,9 +115,12 @@ function building(block, tag) {
   const c = $('.cab', block), l = $$('.storey', block); let at = null, pointed = false, timer;
   const send = (to, jump) => {
     const b = block.getBoundingClientRect(), r = to.getBoundingClientRect(), w = $('.shaftway', to).getBoundingClientRect(); if (!b.height) return; const far = at ? Math.abs(at.dataset.n - to.dataset.n) : 0, ms = jump || calm() ? 0 : 260 + far * 70;
-    if (at !== to || jump) { at = to; l.forEach(s => s.classList.toggle('here', s === to)); $('.n', c).textContent = to.dataset.n; c.classList.remove('open'); clearTimeout(timer); timer = setTimeout(() => c.classList.add('open'), ms); }
+    if (at !== to || jump) { at = to; l.forEach(s => s.classList.toggle('here', s === to)); c.classList.remove('open'); clearTimeout(timer); timer = setTimeout(() => { c.classList.add('open'); $('.n', c).textContent = at?.dataset.n; }, ms); countDown(performance.now() + ms); }
     c.style.setProperty('--t', ms + 'ms'); c.style.transform = `translate(${w.left - b.left + (w.width - c.getBoundingClientRect().width) / 2}px,${r.bottom - b.top - c.getBoundingClientRect().height - 5}px)`;
   };
+  /* the little lift's sign counts the floors as it passes them */
+  let ticking = 0, till = 0; const tick = () => { ticking = 0; const k = c.getBoundingClientRect(), y = k.top + k.height / 2, s = l.find(q => { const r = q.getBoundingClientRect(); return y >= r.top && y < r.bottom; }); if (performance.now() < till) { if (s) $('.n', c).textContent = s.dataset.n; ticking = requestAnimationFrame(tick); } };
+  const countDown = t => { till = t; ticking ||= requestAnimationFrame(tick); };
   const middle = jump => { const b = block.getBoundingClientRect(); if (!b.height || jump !== true && (pointed || b.bottom < 0 || b.top > innerHeight)) return; let to = l[0], d = 1e9; for (const s of l) { const r = s.getBoundingClientRect(), k = Math.abs(r.top + r.height / 2 - innerHeight * .5); if (k < d) { d = k; to = s; } } send(to, jump === true); };
   const point = e => { const s = e.target.closest?.('.storey'); if (s) { pointed = true; send(s); } };
   block.addEventListener('pointerover', e => e.pointerType !== 'touch' && point(e)); block.addEventListener('pointerdown', point); block.addEventListener('focusin', point);
@@ -123,6 +138,7 @@ let seen = true; const wake = () => { if (solid) HOTEL.awake = shown && (seen ||
 async function open() {
   const kit = Promise.all(KIT.map(script)); kit.catch(() => {});
   await Promise.race([Promise.all(['Limelight', ...new Set(Object.values(FACE))].map(f => document.fonts.load(`40px "${f}"`).catch(() => {}))), new Promise(r => setTimeout(r, 2500))]);
+  script('js/step.js?v=20261231d').catch(() => {});
   try {
     await kit;
     await HOTEL.open($('#view'), $('#gap'), news); solid = true; new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe($('#foyer'));
