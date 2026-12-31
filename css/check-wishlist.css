@@ -22,14 +22,14 @@
 .wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:20px;margin-top:30px}
 .wl li{display:grid;grid-template-columns:clamp(96px,28%,132px) minmax(0,1fr);gap:18px;align-items:start;padding:16px;background:#15100b;border:3px solid;border-image:linear-gradient(120deg,#8a5a1c,#ffe09a 30%,#c98f35 55%,#ffe7ac 80%,#8a5a1c) 1}
 .wl .poster{border-radius:0}.wl h2{font-size:clamp(22px,2.2vw,28px);line-height:1.1}.wl h2 a{text-decoration:none}.wl h2 a:hover{text-decoration:underline;text-underline-offset:4px}
-.wl p{line-height:1.42;font-size:16px}.wl .when{font-weight:600;color:#ffd98a;margin:5px 0 7px}.wl .row{margin-top:12px;gap:6px 14px}.wl .btn{min-height:44px;padding:6px 16px;font-size:16px}
+.wl p{line-height:1.42;font-size:16px}.wl .when{font-weight:600;color:#ffd98a;margin:5px 0 7px}.wl .row{margin-top:12px;gap:4px 10px}.wl .btn{min-height:44px;padding:6px 14px;font-size:16px}
 .wl .off{background:none;border:0;min-height:44px;padding:6px 4px;text-decoration:underline;text-underline-offset:4px}
 .wl-move{display:flex;align-items:center;gap:8px;font-size:16px}.wl-move select{height:44px;max-width:200px}
 .wl-none{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:center;margin-top:34px;padding:clamp(20px,3vw,40px);background:#15100b;border:3px solid;border-image:linear-gradient(120deg,#8a5a1c,#ffe09a 30%,#c98f35 55%,#ffe7ac 80%,#8a5a1c) 1}
 .wl-none svg{width:clamp(56px,11vw,120px);fill:none;stroke:#e8b95a;stroke-width:1.2;stroke-linejoin:round}.wl-none p{margin-top:8px}.wl-none .row{margin-top:18px}
 /* the menu, with one more thing in it. On a phone the two that are yours get a line of their own. */
-.bar nav .turn{display:none}
+.bar nav .navbreak{display:none}
 @media(min-width:1021px) and (max-width:1340px){.bar{column-gap:14px}.bar nav{gap:0}.bar nav a{padding-inline:7px}.bar .find{flex-basis:220px}}
 @media(max-width:1020px){.bar nav a{padding-inline:7px}}
-@media(max-width:700px){.bar nav{flex-wrap:wrap;overflow:visible;justify-content:space-between;gap:0 6px}.bar nav a{padding:7px 4px;font-size:16px;min-height:40px}.bar nav .turn{display:block;flex:0 0 100%;height:0}.bar nav .turn~a{margin-inline-end:18px}.bar nav .turn+a{padding-left:0}.bar nav::after{content:"";flex:1 0 0}
+@media(max-width:700px){.bar nav{flex-wrap:wrap;overflow:visible;justify-content:space-between;gap:0 6px}.bar nav a{padding:7px 4px;font-size:16px;min-height:40px}.bar nav .navbreak{display:block;flex:0 0 100%;height:0}.bar nav .navbreak~a{margin-inline-end:18px}.bar nav .navbreak+a{padding-left:0}.bar nav::after{content:"";flex:1 0 0}
 .wayside>.pin-heart{left:80px}#wishnote{bottom:12px}}
