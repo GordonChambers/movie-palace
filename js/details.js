@@ -34,12 +34,13 @@ function place(a) {
 }
 
 /* ---------- showing and hiding ---------- */
+const corner = a => { const r = a.getBoundingClientRect(); return [r.left, r.top]; }, moved = (a, was) => { const [x, y] = corner(a); return Math.hypot(x - was[0], y - was[1]); };
 let on = null, how = '', from, timer, left = 0;   /* on: the link whose film is showing. how: mouse, keys or touch */
 function show(a, by) {
   clearTimeout(timer); if (!a.isConnected) return; if (on !== a) hide(); if (a.title) a.removeAttribute('title');
   fill(film(a)); box.classList.toggle('touched', by === 'touch'); box.setAttribute('role', by === 'touch' ? 'group' : 'tooltip'); by === 'touch' ? box.setAttribute('aria-label', 'About ' + film(a).title) : box.removeAttribute('aria-label');
   box.hidden = false; if (!place(a)) { box.hidden = true; return; }
-  on = a; how = by; zone(a).classList.add('telling'); const r = a.getBoundingClientRect(); from = [r.left, r.top];
+  on = a; how = by; zone(a).classList.add('telling'); from = corner(a);
   if (by === 'touch') heard.textContent = `${film(a).title}. ${facts(film(a))}. ${film(a).text} ${people(film(a))} Touch again to see the film.`;
 }
 function hide() {
@@ -49,10 +50,10 @@ function hide() {
 
 /* The mouse: only when it really moves onto a film and rests, so scrolling past sets nothing off. Quicker once you're looking around.
    The card lets the mouse through, so it never gets between anyone and the film next door. */
-let over = null, mx, my;
+let over = null, mx, my, spot = [0, 0];
 document.addEventListener('pointermove', e => {
   if (e.pointerType === 'touch' || e.buttons || e.screenX === mx && e.screenY === my) return; mx = e.screenX; my = e.screenY;
-  const a = linkOf(e.target); if (a === over) return; over = a;
+  const a = linkOf(e.target); if (a === over) return; over = a; if (a) spot = corner(a);
   if (a && a === on) return clearTimeout(timer); if (!a && how !== 'mouse') return clearTimeout(timer);
   clearTimeout(timer); timer = a ? setTimeout(show, on || performance.now() - left < 300 ? 90 : 320, a, 'mouse') : setTimeout(hide, 120);
 }, { passive: true });
@@ -85,9 +86,10 @@ addEventListener('pointerup', e => {
 /* Scrolling puts it away: at once for the mouse, and on a touch screen when the film has moved off a little. The keyboard's follows its film. */
 let due = false;
 addEventListener('scroll', () => {
+  if (how !== 'touch' && how !== 'keys' && over?.isConnected && moved(over, spot) < 14) return;   /* something else scrolled, or the page settled */
   over = null; if (how === '' || how === 'mouse') { clearTimeout(timer); if (document.activeElement?.getAttribute?.('aria-describedby') !== 'detailsay') return hide(); }
   if (!on || due) return; due = true;
-  requestAnimationFrame(() => { due = false; if (!on) return; const r = on.getBoundingClientRect(); if (!on.isConnected || r.bottom < 0 || r.top > innerHeight || how === 'touch' && Math.hypot(r.left - from[0], r.top - from[1]) > 70) hide(); else if (how === 'keys') place(on); });
+  requestAnimationFrame(() => { due = false; if (!on) return; const r = on.getBoundingClientRect(); if (!on.isConnected || r.bottom < 0 || r.top > innerHeight || how === 'touch' && moved(on, from) > 70) hide(); else if (how === 'keys') place(on); });
 }, { capture: true, passive: true });
 addEventListener('resize', () => how === 'touch' && on?.isConnected ? place(on) : hide()); addEventListener('hashchange', () => { over = null; hide(); }); addEventListener('blur', () => how === 'mouse' && hide());
 })();
