@@ -25,7 +25,7 @@ const T = {
   async firstfilm(net, after) { const t = await visit(net, after, 'film-chinatown'), a = await until(() => D.querySelector('main h1')), b = await until(() => pics('#hero figure img').length && pics('#hero figure img').every(clear)), k = (await tell({})).kb; await sleep(5000); return { words: a - t, picture: b - t, KB: k, KBlater: (await tell({})).kb }; },
   async film(net, after, from, id) {
     await visit(net, after, from); await until(() => D.querySelector(`main a[href="#film-${id}"]`)); await until(() => D.readyState === 'complete'); D.querySelector(`main a[href="#film-${id}"]`).scrollIntoView({ block: 'center' }); await sleep(3500);
-    const a = D.querySelector(`main a[href="#film-${id}"]`), t = await press(a, net), w = await until(() => D.querySelector('#hero h1')), p = await until(() => pics('#hero figure img').length && pics('#hero figure img').every(clear));
+    const a = D.querySelector(`main a[href="#film-${id}"]`), t = await press(a, net), w = await until(() => D.querySelector('#hero h1')), put = net !== 'pc' && D.querySelector('#hero figure').scrollIntoView({ block: 'center' }), p = await until(() => pics('#hero figure img').length && pics('#hero figure img').every(clear));
     await sleep(700); D.querySelector('.like').scrollIntoView({ block: 'start' }); const s = performance.now(), l = await until(() => pics(PIC).length > 1 && pics(PIC).every(clear)); return { page: w - t, picture: p - t, related: l - s, KB: (await tell({})).kb };
   },
   async list(net, after, from, to, q) {

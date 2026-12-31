@@ -7,7 +7,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function carry(e, url, name) {
   const cross = !name, r = cross ? await fetch(e.request) : await fetch(url, { cache: 'no-cache' });
   if (got.has(url)) return r; got.add(url);
-  const size = r.type === 'opaque' ? (/ytimg/.test(url) ? 12000 : 4000) : +r.headers.get('content-length') || (await r.clone().arrayBuffer()).byteLength;
+  const size = r.type === 'opaque' ? (/ytimg/.test(url) ? 12000 : 4000) : +r.headers.get('content-length') || (await r.clone().arrayBuffer()).byteLength * (/\.(js|css|html)/.test(url) ? .29 : 1);
   const now = performance.now(); free = Math.max(now, free) + size / cfg.kbs; kb += size / 1000; log.push([Math.round(size / 1000), url.replace(/.*\//, '').slice(0, 40)]); await sleep(free + cfg.rtt - now);
   return r;
 }
