@@ -13,5 +13,6 @@
 #details.touched :is(p,.foot){margin-top:5px}#details.touched .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px}#details.touched .foot p{margin:0}#details.touched .mood{gap:.3em;color:#f3dcae}#details.touched .mood span{border:0;padding:0;font-size:inherit}#details.touched .mood span:not(:last-child)::after{content:","}
 #details.touched .name{padding-inline-end:38px}#details.touched .again{display:block;font-weight:600;color:#ffd98a;text-decoration:underline;text-underline-offset:4px}
 #details.touched .all{display:block;position:absolute;inset:0}#details.touched .shut{display:block;position:absolute;top:0;right:0;width:46px;height:46px;border:0;background:none;color:#ffe9b8;font-size:18px;line-height:1}
+@media(max-height:480px){#details.touched{width:324px}}   /* a phone on its side */
 @media(prefers-reduced-motion:no-preference){#details{animation:details .16s ease-out}@keyframes details{from{opacity:0}}}
 @media(forced-colors:active){#details{border:2px solid}}
