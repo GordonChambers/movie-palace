@@ -289,7 +289,7 @@ footer h2{font:400 26px/1.1 "Limelight",serif;margin-bottom:8px}
 /* the stickman */
 #stick{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:30;user-select:none;-webkit-user-select:none}
 #stick path,#stick circle{stroke-linecap:round;stroke-linejoin:round}
-#stick .hit{stroke:transparent;pointer-events:stroke;cursor:grab;touch-action:none}#stick.held .hit{cursor:grabbing}
+#stick .hit{stroke:transparent;pointer-events:stroke;cursor:grab;touch-action:none}#stick .zone{fill:transparent;pointer-events:all;cursor:crosshair;touch-action:manipulation}#stick.held .hit{cursor:grabbing}
 #stick .halo *{stroke:#fff8e6!important;fill:#fff8e6!important}#stick .halo path[fill=none],#stick .halo [fill=none]{fill:none!important}
 #stick .go .w1{animation:step .34s linear infinite alternate}#stick .go .w2{animation:step .34s linear infinite alternate-reverse}
 @keyframes step{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
