@@ -11,7 +11,7 @@ Object.assign(RAIL, { lift: ['usher', 'tails', 'host', 'flapper'], moon: ['astro
 
 /* ---------- words and films ---------- */
 const slot = k => { const t = sel[k] && TERM[k + '-' + sel[k]]; return `<button type="button" class="slot ${t ? 'on' : ''}" data-pick="${k}" aria-haspopup="dialog" aria-label="${FACETS[k].name}: ${esc(t ? t.sign : ANY[k])}. Change">${esc(t ? t.sign : ANY[k])}</button>`; };
-const card = (f, c = '') => `<a class="card ${c}" href="#film-${f.id}">${art(f)}<span class="cap"><b>${esc(f.title)}</b>${f.year}</span></a>`;
+const card = (f, c = '') => WISH.pin(f, `<a class="card ${c}" href="#film-${f.id}">${art(f)}<span class="cap"><b>${esc(f.title)}</b>${f.year}</span></a>`);
 /* While someone is typing in the search box, the floors light up for what they've typed. */
 const any = () => !!typed || Object.values(sel).some(Boolean), found = () => typed || matches(sel), on = (i, l = found()) => l.filter(f => f.room.includes(HALLS[i].id));
 const best = () => { const l = found(), n = HALLS.map((r, i) => on(i, l).length), top = Math.max(...n); return top && any() ? n.indexOf(top) : Math.random() * 12 | 0; };
