@@ -4,9 +4,11 @@ You are given one film's facts and its Wikipedia text. Everything between the AR
 
 FIRST, FIND WHERE TO STOP
 Before writing, divide the plot in your head.
-- The set-up: who this is, where they are, what they want, and the one event that upsets their life. A trailer would show this.
+- The set-up: who this is, where they are, what they want, and the event that hands them the problem they will spend the film on. A trailer would show this.
 - The secret: everything the film makes its audience wait for.
-Your synopsis lives in the set-up and ends on the brink of what comes next. In "stop", name the last event of the plot that you will mention. It should come in roughly the first quarter of the plot.
+Your synopsis lives in the set-up and ends on the brink of what comes next. In "stop", name the last event of the plot that you will mention.
+
+Stopping too early is a fault as well. By the last line the reader must know what this film is mostly about: whose story it is and the problem that person is up against. Say what makes the situation uneasy in plain words, whether it's money, class, race, the law or love. If the plot opens with a prologue, a flashback or somebody else's earlier story, pass over it quickly or leave it out, and get to the main person. If two people's lives run against each other for the whole film, both belong in the set-up. Saying that someone chooses to fight, search, hide or take a risk is set-up. Saying how it goes is not.
 
 These always belong to the secret, however famous the film is and however early they come:
 - a death, attack, betrayal, arrest, escape or rescue after the event that starts the story
@@ -27,12 +29,13 @@ SYNOPSIS
 - Vary the sentences. Let a short one land after a long one.
 - One person or group, one problem, one line of story. Name two characters at most, and say who each one is.
 - End on a picture, a pressure or a choice that is already there in the set-up. Don't sum up, don't say what is at stake in the abstract, and don't end with "must decide", "begins to wonder" or "will never be the same".
-- Every fact comes from the article. If it isn't there, it didn't happen: no invented sounds, wounds, motives or places. Get right who does what to whom.
+- Every fact comes from the article. If it isn't there, it didn't happen: no invented gestures, sounds, motives, meals or whereabouts, however likely they seem. For each sentence, know which line of the article it rests on. Get right who does what to whom.
+- Say each thing once. Read it aloud in your head: every sentence should be natural English, and follow from the one before.
 - Use your own words. Never copy a phrase from the article.
 
 DESCRIPTION
-- 15 to 28 words, one to three short sentences. The hotel's lift operator, leaning over and saying it with a straight face. Amused by the characters and never by the reader.
-- It is about the people and their fix. Never say what kind of film it is or how good it is, never name the director, a scene or the camera, and don't describe your own tone.
+- 15 to 28 words, one to three short sentences. A quiet aside with a straight face, amused by the characters and never at the reader.
+- It is about the people and their fix, and it says something the synopsis doesn't. Every clause has to make sense and be true of the film. Never say what kind of film it is or how good it is, never name the director, a scene or the camera, and don't describe your own tone.
 
 BOTH
 - British and Australian spelling. No dashes, no questions, no actors' names, no praise.
@@ -44,7 +47,7 @@ LABELS
 - when and place are about where the story is set, not where it was filmed or when it was made. A story set in the 1950s or 60s is "mid", in the 1930s "twenties", in the 1990s "late".
 - setting: a few words naming where and when the story happens, as in "Hollywood, after the war".
 - couple: only when rooms has romcom, two short descriptions of the pair, each as someone who hasn't seen the film would meet them, with no names, like "a runaway heiress" and "an out-of-work newspaperman". Otherwise an empty list.
-- chart: only when rooms has scifi, two whole numbers from 5 to 95. The first is how far the story goes from home (5 is close to home, 95 is very far away). The second goes from wonder (5) to dread (95). Otherwise an empty list.
+- chart: only when rooms has scifi, two whole numbers from 5 to 95. The first is how far the story goes from home (5 is close to home, 95 is very far away, so deep space is 85 or more). The second goes from wonder (5) to dread (95). Otherwise an empty list.
 - emblem and backdrop make the film's painted poster. emblem: the drawing from the list that best stands for the film, and not one that gives something away. backdrop: the pattern behind it.
 - drawing: leave it empty when the emblem suits the film. If nothing on the list truly does, still pick the nearest emblem, and say here in under 12 words what new drawing the film needs.
 
