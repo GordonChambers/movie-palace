@@ -76,10 +76,10 @@ function buildLobby() {
   const rm = new T.InstancedMesh(new T.CylinderGeometry(.026, .026, 1, 6), new T.MeshBasicMaterial({ color: '#ffe0a6', transparent: true, opacity: .62, blending: T.AdditiveBlending, depthWrite: false }), rods.length), mt = new T.Matrix4(); rods.forEach(([x, y, z, h], i) => rm.setMatrixAt(i, mt.compose(new T.Vector3(x, y, z), new T.Quaternion(), new T.Vector3(1, h, 1)))); lobby.add(rm); p.box('brass', .05, 3, .05, 0, 9.6, 3.4);
   glows.push(glow(lobby, 0, 7.2, 3.4, 5.4, 4.6, '#ffc270', .42));
   p.into(lobby);
-  /* numerals on the dial, and the arrow */
-  const num = gilt(1024, 512, g => { g.font = '78px Limelight'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 13; i++) { const a = PI * (1 + (i + .5) / 13), r = 424; g.save(); g.translate(512 + cos(a) * r, 500 + sin(a) * r); g.rotate(a + PI / 2); if (i === 12) { g.beginPath(); g.arc(0, 0, 30, .9, 5.4); g.arc(12, 0, 25, 5.1, 1.2, true); g.fill(); } else g.fillText(i + 1, 0, 4); g.restore(); } });
+  /* the dial: L for the lobby, twelve floors, the moon, and the arrow */
+  const num = gilt(1024, 512, g => { g.font = '74px Limelight'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 14; i++) { const a = PI * (1 + (i + .5) / 14), r = 424; g.save(); g.translate(512 + cos(a) * r, 500 + sin(a) * r); g.rotate(a + PI / 2); if (i === 13) { g.beginPath(); g.arc(0, 0, 30, .9, 5.4); g.arc(12, 0, 25, 5.1, 1.2, true); g.fill(); } else g.fillText(i || 'L', 0, 4); g.restore(); } });
   lobby.add(plane(2.84, 1.42, num, 0, cy + .7 - .01, .2));
-  needle = new T.Group(); const np = new Pile(); np.add('pale', slab([[-.035, 0], [-.012, .92], [-.075, .92], [0, 1.16], [.075, .92], [.012, .92], [.035, 0]], .03, .006), 0, 0, 0).add('pale', new T.CylinderGeometry(.13, .13, .1, 24), 0, 0, .03, 0, 0, PI / 2); np.into(needle); needle.position.set(0, cy + .02, .24); lobby.add(needle);
+  needle = new T.Group(); const np = new Pile(); np.add('pale', slab([[-.035, 0], [-.012, .8], [-.075, .8], [0, 1.03], [.075, .8], [.012, .8], [.035, 0]], .03, .006), 0, 0, 0).add('pale', new T.CylinderGeometry(.13, .13, .1, 24), 0, 0, .03, 0, 0, PI / 2); np.into(needle); needle.position.set(0, cy + .02, .24); lobby.add(needle);
   /* doors: moon, rays and a tower in relief, one half mirrored */
   const leaf = s => { const g = new T.Group(), q = new Pile(), f = pts => (s > 0 ? pts : pts.map(([x, y]) => [-x, y]).reverse());
     q.box('ink', D, DH, .07, s * D / 2, DH / 2, 0); const at = (m, pts, d) => q.add(m, slab(f(pts), d, .008), 0, 0, .035);
@@ -114,9 +114,9 @@ function buildShaft() {
   for (let n = 0; n < 13; n++) { const y = n * FH + (n ? OP : -2), h = n ? FH - OP : FH + 2; p.box('wall', 9, h, .2, 0, y + h / 2, Z); const lo = n * FH + (n ? OP : 0), hi = (n + 1) * FH;
     for (const [d, t] of [[.09, .12], [.26, .04], [.36, .02]]) { if (n) p.box('brass', 3.4, t, .26, 0, lo + d, Z + .02); p.box('brass', 3.4, t, .26, 0, hi - d, Z + .02); }
     if (n) for (const s of [-1, 1]) { p.box('wall', 3.1, OP, .2, s * 2.9, n * FH + OP / 2, Z).box('brass', .1, OP, .26, s * 1.38, n * FH + OP / 2, Z + .02).box('satin', .04, OP, .24, s * 1.52, n * FH + OP / 2, Z + .02); }
-    const c = n ? (lo + hi) / 2 : 1.75; for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; p.add(i % 2 ? 'satin' : 'brass', slab([[.78, -.012], [i % 2 ? 1.05 : 1.25, -.035], [i % 2 ? 1.05 : 1.25, .035], [.78, .012]], .05, .006), 0, c, Z + .1, a); }
+    for (const [c, t] of n ? [[(lo + hi) / 2, n + 1]] : [[1.75, 'L'], [(OP + hi) / 2, 1]]) { for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; p.add(i % 2 ? 'satin' : 'brass', slab([[.78, -.012], [i % 2 ? 1.05 : 1.25, -.035], [i % 2 ? 1.05 : 1.25, .035], [.78, .012]], .05, .006), 0, c, Z + .1, a); }
     p.add('ink', new T.CylinderGeometry(.74, .74, .06, 40), 0, c, Z + .13, 0, 0, PI / 2).add('brass', ring(.68, .75, .06, 0, 2 * PI), 0, c, Z + .12);
-    shaft.add(plane(1.2, 1.2, gilt(256, 256, g => { g.font = `${n > 8 ? 150 : 176}px Limelight`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n === 12 ? '' : n + 1, 128, 138); if (n === 12) { g.beginPath(); g.arc(128, 128, 78, .9, 5.4); g.arc(160, 128, 64, 5.1, 1.2, true); g.fill(); } }), 0, c, Z + .185)); glow(shaft, 0, c, Z + .3, 4, 4, '#ffb95e', .3); }
+    shaft.add(plane(1.2, 1.2, gilt(256, 256, g => { g.font = `${t > 9 ? 150 : 176}px Limelight`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t === 13 ? '' : t, 128, 138); if (t === 13) { g.beginPath(); g.arc(128, 128, 78, .9, 5.4); g.arc(160, 128, 64, 5.1, 1.2, true); g.fill(); } }), 0, c, Z + .185)); glow(shaft, 0, c, Z + .3, 4, 4, '#ffb95e', .3); } }
   p.into(shaft); scene.add(shaft);
 }
 const layerZ = z => -4.1 - (11 - z / 17 * 6.4);
@@ -213,7 +213,7 @@ let slow = 0, dots = 1; const pace = dt => { if (dt > .03) slow++; else slow = M
 function step(dt, now) {
   for (let i = tasks.length; i--;) { const k = tasks[i]; k.t += dt * 1000 * hurry; const u = Math.min(1, k.t / k.ms); k.f(u); if (u === 1) { tasks.splice(i, 1); k.ok(); } }
   const t = now / 1000; S.pan = mix(S.pan, S.panTo + (S.words > .9 && !held && !calm ? sin(t * .22) * f0() : 0), 1 - Math.exp(-dt * 3.2));
-  doorL.position.x = -S.doors * 1.27; doorR.position.x = S.doors * 1.27; const g = 1 - S.gate * .87; gateL.scale.x = gateR.scale.x = g; gateL.position.x = -(1 - g) * 1.26; gateR.position.x = (1 - g) * 1.26; needle.rotation.z = PI / 2 - (S.y / FH <= .4 ? .02 : (clamp(S.y / FH, .5, 13) - .5) / 13 * PI);
+  doorL.position.x = -S.doors * 1.27; doorR.position.x = S.doors * 1.27; const g = 1 - S.gate * .87; gateL.scale.x = gateR.scale.x = g; gateL.position.x = -(1 - g) * 1.26; gateR.position.x = (1 - g) * 1.26; needle.rotation.z = PI / 2 - (clamp(S.y / FH, 0, 13) + .5) / 14 * PI;
   car.position.y = S.y; const inn = S.y > 2 || S.view < .02, floorNow = S.y / FH; lobby.visible = S.place === 'in' || S.place === 'lobby' ? S.y < 9 : false; const u = lobby.userData.under; u.visible = lobby.visible && S.view > .03; for (const [a, b] of lobby.userData.pairs) { b.position.x = a.position.x; b.rotation.z = a.rotation.z; }
   car.visible = S.place !== 'land' && S.fly < .3; shaft.visible = car.visible && S.view < .98 && S.out < .97; land.visible = S.place === 'land'; sky.visible = S.place !== 'land' && S.y > 12.3 * FH;
   flats.forEach((m, i) => { m.visible = !!m && S.place !== 'land' && Math.abs(floorNow - i - 1) < .72 && !(room && room.userData.i === i && room.userData.ready); });

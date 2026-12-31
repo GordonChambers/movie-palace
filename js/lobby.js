@@ -52,7 +52,7 @@ function news(what, x) {
   else if (what === 'landed') { floorNow = 'moon'; if (shown) dress(); showMoon(prizeFilm); }
   else if (what === 'moon') { showMoon(x); state('up'); MUSIC.bell(); if (shown) $('#arrive h2')?.focus({ preventScroll: true }); }
   else if (what === 'leave') state('riding');
-  else if (what === 'lobby') { floorNow = null; state('lobby'); if (solid) HOTEL.cover(0); if (shown) { dress(); $('#up').focus({ preventScroll: true }); } }
+  else if (what === 'lobby') { floorNow = null; state('lobby'); read.innerHTML = idle; if (solid) HOTEL.cover(0); if (shown) { dress(); $('#up').focus({ preventScroll: true }); } }
   else if (what === 'doors') ride(best());
   else if (what === 'through') stepIn(floorNow);
   else if (what === 'film') location.hash = 'film-' + x;
@@ -86,7 +86,7 @@ function stepIn(i) {
 }
 const riding = () => solid && HOTEL.busy;
 /* Back to the lobby with no ride, when someone comes in from another page. */
-function reset() { next = null; if (solid) HOTEL.reset(); $('#view').style.removeProperty('--room'); floorNow = null; state('lobby'); if (solid) HOTEL.cover(0); }
+function reset() { next = null; if (solid) HOTEL.reset(); $('#view').style.removeProperty('--room'); floorNow = null; state('lobby'); read.innerHTML = idle; if (solid) HOTEL.cover(0); }
 
 hotel.addEventListener('click', e => {
   const a = e.target.closest('a[data-step]'); if (a && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button)) { e.preventDefault(); return stepIn(+a.dataset.step); }
@@ -104,8 +104,8 @@ $('#hurry').addEventListener('click', e => { if (!solid || !HOTEL.busy) return; 
 /* ---------- the call panel ---------- */
 /* Top floor first, as in a real lift, with the moon above them all. */
 $('#knobs').innerHTML = '<button type="button" class="knob moonk" data-moon aria-label="The moon, a surprise film"><i data-n="☾"></i><b>The moon</b><small></small></button>' + HALLS.map((r, i) => `<button type="button" class="knob" data-ride="${i}" style="--col:${i % 6 + 1};--row:${i < 6 ? 2 : 1}"><i data-n="${i + 1}" style="background-image:url('${PAINT.url(r.id)}')"></i><b>${r.name}</b><small></small></button>`).reverse().join('');
-const read = $('#read'), tellFloor = e => { const b = e.target.closest?.('.knob'); read.textContent = b ? b.dataset.ride ? `${+b.dataset.ride + 1}. ${HALLS[b.dataset.ride].name}` : 'The moon' : 'Press a floor'; };
-for (const ev of ['pointerover', 'focusin', 'pointerdown']) $('#panel').addEventListener(ev, tellFloor); $('#panel').addEventListener('pointerleave', () => { read.textContent = 'Press a floor'; });
+const read = $('#read'), idle = read.innerHTML, tellFloor = e => { const b = e.target.closest?.('.knob'); if (!b) return void (read.innerHTML = idle); read.textContent = b.dataset.ride ? `${+b.dataset.ride + 1}. ${HALLS[b.dataset.ride].name}` : 'The moon'; };
+for (const ev of ['pointerover', 'focusin', 'pointerdown']) $('#panel').addEventListener(ev, tellFloor); $('#panel').addEventListener('pointerleave', () => { read.innerHTML = idle; });
 
 /* ---------- the building ---------- */
 const cab = '<svg class="cab" viewBox="0 0 80 104" aria-hidden="true"><path stroke="#c98f35" stroke-width="3" d="M40-1900V6"/><path fill="#e2aa4a" d="M8 14h64l-8-10H16z"/><path fill="#ffe09a" d="M4 14h72v6H4zM4 94h72v7H4z"/><path fill="#3a0b12" d="M8 20h64v74H8z"/><path class="glow" fill="#ffcf7a" d="M12 40h56v54H12z"/><g fill="none" stroke="#1d1511" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M40 63v14M40 77l-6 15M40 77l6 15M40 67l-9 7M40 67l10-7"/><circle cx="40" cy="57" r="5.5" fill="#fff8e6"/></g><path fill="#c9361f" stroke="#1d1511" stroke-width="1.6" d="M34 52v-7h12v7z"/><path fill="#0c0906" stroke="#ffe09a" stroke-width="1.5" d="M20 22h40v17H20z"/><text class="n" x="40" y="36" text-anchor="middle" font-family="Limelight,serif" font-size="16" fill="#ffd98a"></text><g stroke="#e2aa4a" stroke-width="2" fill="none"><path class="leaf l" d="M10 40L40 94M40 40L10 94M25 40v54M40 40v54M10 40v54"/><path class="leaf r" d="M70 40L40 94M40 40L70 94M55 40v54M40 40v54M70 40v54"/></g><path fill="none" stroke="#ffe09a" stroke-width="4" d="M8 20h64v74H8z"/></svg>';
@@ -134,7 +134,7 @@ function building(block, tag) {
 const house = building($('#block'), 'button');
 
 /* ---------- opening the doors ---------- */
-const KIT = ['js/three.min.js?v=20261231d', 'js/hotel.js?v=20261231v'];   /* fetched side by side, run in this order */
+const KIT = ['js/three.min.js?v=20261231d', 'js/hotel.js?v=20261231w'];   /* fetched side by side, run in this order */
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.async = false; s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
 let seen = true; const wake = () => { if (solid) HOTEL.awake = shown && (seen || HOTEL.busy); };
 async function open() {
