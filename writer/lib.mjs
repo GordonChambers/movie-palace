@@ -173,7 +173,7 @@ async function freePoster(p) {
 export function shape(site, model = {}) {
   const L = site.labels, one = a => ({ type: 'string', enum: a.map(x => x.id ?? x) }), many = a => ({ type: 'array', items: one(a) });
   const properties = {
-    ...(model.style ? { stop: { type: 'string' } } : {}),   // where the telling stops, settled before the writing
+    ...(model.style ? { about: { type: 'string' }, stop: { type: 'string' } } : {}),   // where the telling stops, settled before the writing
     synopsis: { type: 'string' }, description: { type: 'string' },
     rooms: many(L.rooms), moods: many(L.moods), stories: many(L.stories), looks: many(L.looks), occasions: many(L.occasions),
     keywords: many(L.keywords), when: one(L.when), place: one(L.place), setting: { type: 'string' }, emblem: one(site.emblems), backdrop: one(site.backdrops),

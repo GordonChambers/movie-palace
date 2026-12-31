@@ -78,7 +78,7 @@ async function compare() {
     for (const id of ids) {
       if (!pages[id]) continue;
       try {
-        const talk = W.question(site, pages[id], styleOf(m), settings.examples, id);
+        const talk = W.question(site, pages[id], styleOf(m), m.examples || settings.examples, id);
         const r = results[m.id][id] = await W.writeEntry(site, pages[id], m, talk, { ...options(purse), ...(o.practice ? { answer: standIn(id) } : {}) });
         console.log(`${m.name}: ${site.FILM[id].title}: ${r.failed ? 'failed, ' + r.failed : (r.wrong.length ? 'finished with problems' : 'ok') + ', ' + usd(r.used.cost)}`);
       } catch (e) { if (!(e instanceof W.Stop)) throw e; stopped = e.message; return; }
@@ -115,7 +115,7 @@ const notes = a => [
   a.unseen && `${a.unseen} call${a.unseen > 1 ? 's' : ''} got no answer in time, and may still have cost something. OpenRouter's Activity page shows the true total.`,
   ...Object.entries(a.noPage).map(([id, why]) => `${site.FILM[id].title} was left out: ${why}.`)].filter(Boolean);
 const flags = r => [...r.wrong, ...r.look].join('; ');
-const picks = e => [e.rooms, e.moods, e.stories, e.looks, e.occasions, [e.when, e.place], [`art: ${e.emblem} on ${e.backdrop}`], ...(e.keywords.length ? [[`keywords: ${e.keywords.join(', ')}`]] : []), ...(e.couple.length ? [[`couple: ${e.couple.join(' and ')}`]] : []), ...(e.chart.length ? [[`sci-fi chart: ${e.chart.join(', ')}`]] : []), ...(e.stop ? [[`meant to stop at: ${e.stop}`]] : [])].map(l => l.join(', ')).join(' · ');
+const picks = e => [e.rooms, e.moods, e.stories, e.looks, e.occasions, [e.when, e.place], [`art: ${e.emblem} on ${e.backdrop}`], ...(e.keywords.length ? [[`keywords: ${e.keywords.join(', ')}`]] : []), ...(e.couple.length ? [[`couple: ${e.couple.join(' and ')}`]] : []), ...(e.chart.length ? [[`sci-fi chart: ${e.chart.join(', ')}`]] : []), ...(e.stop ? [[`about: ${e.about}`], [`meant to stop at: ${e.stop}`]] : [])].map(l => l.join(', ')).join(' · ');
 const priceOf = r => r.live ? `${+r.live.in.toFixed(3)} / ${+r.live.out.toFixed(3)}` : 'not listed';
 
 function compareText(a, models) {
@@ -168,7 +168,7 @@ async function draft() {
   await W.moreFacts([...found.values()]);
   for (const [name, p] of found) {
     try {
-      const talk = W.question(site, p, styleOf(model), settings.examples, '');
+      const talk = W.question(site, p, styleOf(model), model.examples || settings.examples, '');
       const r = await W.writeEntry(site, p, { ...model }, talk, { ...options(purse), ...(o.practice ? { answer: standIn('') } : {}) });
       if (!r.entry) throw new W.Skip(r.failed || flags(r));
       done.push({ title: p.title, year: p.year, page: p.page, model: model.name, cost: r.used.cost, check: [...r.wrong, ...r.look], entry: r.entry, ...W.rowsFor(site, p, r.entry) });
