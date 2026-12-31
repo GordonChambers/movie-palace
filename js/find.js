@@ -84,3 +84,39 @@ function waysOut(f) {
     pick(g => (f.place[0] === g.place[0] ? 3 : 0) + (f.when[0] === g.when[0] ? 2 : 0) + (f.place[0] === g.place[0] && !both('room', g).length ? 3 : 0) - (f.place[0] !== g.place[0] ? 1.5 : 0), 'Down the hall', g => f.place[0] === g.place[0] ? `Same corner of the world, different room: ${ROOM[g.room[0]].name.toLowerCase().replace('the ', '')}.` : `Another story from ${TERM['when-' + f.when[0]].sign}.`),
   ].filter(Boolean);
 }
+
+/* While someone is still typing: the people and keywords that begin with what they've written so far. */
+const JOBS = [['cast', 'With'], ['director', 'Directed by'], ['writers', 'Written by'], ['producers', 'Produced by'], ['music', 'Music by'], ['camera', 'Filmed by'], ['editing', 'Edited by']];
+const team = (f, job) => job === 'director' ? directors(f) : job === 'cast' ? [...new Set([...CREDITS[f.id].cast, ...f.cast.split(', ')])] : CREDITS[f.id][job];
+const PEOPLE = {};
+for (const f of FILMS) for (const [job] of JOBS) for (const x of team(f, job)) { const k = plain(x); if (!k) continue; const p = PEOPLE[k] ||= { name: x, parts: k.split(' '), films: new Set(), jobs: new Set() }; p.films.add(f); p.jobs.add(job); }
+const FOLK = Object.values(PEOPLE).sort((a, b) => b.films.size - a.films.size || b.jobs.has('cast') - a.jobs.has('cast'));
+const begins = (parts, toks) => { const left = [...parts]; return toks.every(t => { const i = left.findIndex(p => p.startsWith(t)); if (i < 0) return false; left.splice(i, 1); return true; }); };
+const KEYWORDS = [...THINGS.map(t => ({ name: t.words[0], words: t.words.map(plain), films: FILMS.filter(f => t.films.has(f.id)) })), ...TERMS.map(t => ({ name: t.name, key: t.key, films: t.films, words: Object.keys(LEX).filter(w => LEX[w].has(t.key) && w.length > 2 && !STOP.has(w)).map(plain) }))];
+function guess(q) {
+  const toks = plain(q).split(' ').filter(Boolean), last = toks.at(-1) || ''; if (plain(q).length < 2) return { people: [], words: [] };
+  const people = plain(q).length < 3 ? [] : FOLK.filter(p => begins(p.parts, toks)), whole = plain(q);
+  const words = KEYWORDS.map(k => [k, k.words.some(w => w === whole || w === last) ? 3 : k.words.some(w => w.startsWith(whole)) ? 2 : last.length > 2 && !STOP.has(last) && k.words.some(w => w.startsWith(last)) ? 1 : 0]).filter(x => x[1] && x[0].films.length).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  return { people, words };
+}
+/* A search that forgives a half-typed name or word: "bogar" finds Bogart. as says what it was taken to mean. */
+function seek(q) {
+  const r = ask(q), g = guess(q), toks = plain(q).split(' '), exact = PEOPLE[plain(q)];
+  if (exact) return { ...r, near: [], hits: [...new Set([...exact.films, ...r.hits])] };
+  const known = g.words.some(k => k.words.includes(toks.at(-1)) || k.words.includes(plain(q)));
+  const whole = FILMS.some(f => Object.values(WORDS[f.id]).some(t => t.includes(` ${toks.at(-1)} `)));   /* a real word, not half of one */
+  if (!whole && r.hits.length && !known && g.words.length) { const w = g.words[0].words.find(w => w.startsWith(toks.at(-1))), more = w ? ask([...toks.slice(0, -1), w].join(' ')).hits : []; if (more.length) return { ...r, hits: [...new Set([...more, ...r.hits])], as: [...toks.slice(0, -1), w].join(' ') }; }
+  if (r.hits.length) return r;
+  if (g.people.length) return { ...r, heard: [], refused: [], need: [], lost: [], near: [], hits: [...g.people[0].films], as: g.people[0].name };
+  if (g.words.length) { const w = g.words[0].words.find(w => w.startsWith(toks.at(-1))), full = w && [...toks.slice(0, -1), w].join(' '), again = full && full !== plain(q) && ask(full); if (again?.hits.length) return { ...again, as: full }; }
+  return r;
+}
+/* Why a film turned up, in a few words. */
+function because(f, q) {
+  const toks = plain(q).split(' ').filter(t => t && !STOP.has(t)); if (!toks.length || WORDS[f.id].t.includes(` ${toks.join(' ')}`)) return '';
+  for (const [job, say] of JOBS) for (const x of team(f, job)) { const parts = plain(x).split(' '); if (begins(parts, toks) || toks.some(t => t.length > 3 && parts.length > 1 && parts.at(-1) === t)) return `${say} ${x}`; }
+  const s = ` ${toks.join(' ')} `, thing = THINGS.find(t => t.films.has(f.id) && t.words.some(w => s.includes(` ${w} `))); if (thing) return 'Keyword: ' + thing.words[0];
+  if (/ (like|similar to) /.test(` ${plain(q)} `)) return '';
+  const fits = [...new Set(LEXP.filter(([w]) => w && !STOP.has(w) && s.includes(` ${w} `)).flatMap(([, keys]) => [...keys]))].filter(k => TERM[k].films.includes(f)).map(k => TERM[k].name); return fits.slice(0, 2).join(', ');
+}
+const keywords = f => THINGS.filter(t => t.films.has(f.id)).map(t => t.words[0]);

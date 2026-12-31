@@ -1,7 +1,7 @@
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], main = $('#main');
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('argent-' + k)) ?? d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem('argent-' + k, JSON.stringify(v)); } catch {} };
-let sel = load('marquee', {}), prog = load('programme', []).filter(id => FILM[id]), query = load('query', ''), start = load('start', '19:30'), stopGame, sort = 'fit';
+let sel = load('marquee', { mood: 'exuberant', night: 'date' }), prog = load('programme', []).filter(id => FILM[id]), query = load('query', ''), start = load('start', '19:30'), stopGame, sort = 'fit';
 for (const k in sel) if (!TERM[k + '-' + sel[k]]) delete sel[k];
 const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`, hm = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
 const names = f => f.look.includes('bw') ? 'black and white' : 'colour';
@@ -11,9 +11,9 @@ const card = (f, extra = '') => `<a class="card" href="#film-${f.id}">${art(f)}<
 const reel = l => `<div class="reel">${l.map(f => card(f)).join('')}</div>`;
 const tcard = t => poster({ id: 't-' + t.key, n: t.key.length * 31 + t.name.length, title: t.name, top: FACETS[t.facet].name, foot: n(t.films.length, 'film'), comp: t.comp, emblem: t.emblem, face: t.face, pal: t.pal });
 const chip = (t, c = '') => `<a class="chip" href="#${t.key}">${esc(t.name)}${c}</a>`;
-const addBtn = f => `<button class="btn ${prog.includes(f.id) ? 'line' : ''}" data-add="${f.id}">${prog.includes(f.id) ? 'On your programme' : 'Add to programme'}</button>`;
-const look = v => { const [bg, ink, soft, acc, on] = v.c, s = document.body.style; s.setProperty('--bg', bg); s.setProperty('--ink', ink); s.setProperty('--soft', soft); s.setProperty('--acc', acc); s.setProperty('--on', on); s.setProperty('--face', `"${v.face}"`); const L = lum(bg); document.body.className = (L > .4 ? 'day ' : '') + (v.id ? 'f-' + v.id : ''); };
-const PALACE = { c: ['#0c3b40', '#fbeed2', '#12505a', '#e9b44c', '#2a1402'], face: 'Limelight' };
+const addBtn = f => `<button class="btn ${prog.includes(f.id) ? 'line' : ''}" data-add="${f.id}">${prog.includes(f.id) ? 'In my evening' : 'Add to my evening'}</button>`;
+const look = v => { const [bg, ink, soft, acc, on] = v.c, s = document.body.style; s.setProperty('--bg', bg); s.setProperty('--ink', ink); s.setProperty('--soft', soft); s.setProperty('--acc', acc); s.setProperty('--on', on); s.setProperty('--face', `"${v.face}"`); const L = lum(bg); document.body.className = (L > .4 ? 'day ' : '') + (v.id === 'gilt' ? 'gilt' : v.id ? 'f-' + v.id : ''); };
+const PALACE = { c: ['#0a0807', '#fbf0d2', '#1e150c', '#e8c06a', '#1b1206'], face: 'Limelight', id: 'gilt' };   /* black and gold, to go with the lobby */
 
 /* Any poster palette can become a page: check contrast and fall back until the words read clearly. */
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), lum = h => { const [r, g, b] = rgb(h).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
@@ -37,17 +37,7 @@ function people(f) {
 function catcher(box) { return (f, line) => { box.innerHTML = f ? `<div class="got pop"><a href="#film-${f.id}" tabindex="-1" aria-hidden="true">${art(f)}</a><div><p>${esc(line)}</p><h3>${esc(f.title)}</h3><p>${f.year}. ${esc(f.text)}</p><div class="row"><a class="btn" href="#film-${f.id}">See the film</a>${addBtn(f)}</div></div></div>` : `<p class="lede pop">${esc(line)}</p>`; }; }
 
 /* ---------- the marquee ---------- */
-const SLOTS = [['mood', 'something', 'any mood'], ['story', 'about', 'anything'], ['place', 'in', 'anywhere'], ['made', 'from', 'any year'], ['night', '', 'for any night']];
-const marquee = nw => SLOTS.map(([k, w, any]) => { const t = sel[k] && TERM[k + '-' + sel[k]]; return `${w} <button class="slot ${t ? 'on' : ''} ${nw === k ? 'new' : ''}" data-pick="${k}" aria-haspopup="dialog" aria-label="${FACETS[k].name}: ${esc(t ? t.sign : any)}. Change">${esc(t ? t.sign : any)}</button>`; }).join(' ');
-const today = () => { const d = new Date(); return d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate(); };
-function lightUp(nw) {
-  const l = matches(sel), any = Object.values(sel).some(Boolean);
-  $('.say').innerHTML = 'Show me ' + marquee(nw); $('.sign').classList.toggle('flip', !!nw);
-  $('#howmany').textContent = any ? `${n(l.length, 'film')} answer${l.length === 1 ? 's' : ''} to that` : `${FILMS.length} films in the building`;
-  $('#clear').hidden = !any; $('#seeall').textContent = any ? 'See them all' : 'See every film';
-  const r = rng(today() * 97 + 5); const show = any ? l.slice(0, 14) : [...FILMS].map(f => [r(), f]).sort((a, b) => a[0] - b[0]).slice(0, 14).map(x => x[1]);
-  $('#striph').textContent = any ? 'Now showing' : 'Showing today'; $('#live').innerHTML = show.map(f => card(f)).join(''); $('#live').scrollLeft = 0;
-}
+const SLOTS = ['mood', 'story', 'place', 'made', 'night'];
 /* The tray of words. */
 let picking, back;
 function openPick(k) {
@@ -62,7 +52,7 @@ $('#pick').onclick = e => {
   const b = e.target.closest('[data-v]'); if (!b) return;
   if (b.dataset.v) sel[picking] = b.dataset.v; else delete sel[picking];
   save('marquee', sel); $('#pick').close();
-  if ($('.say')) { lightUp(picking); $(`[data-pick="${picking}"]`)?.focus(); } else if (at() === 'films') { draw(); $(`[data-pick="${picking}"]`)?.focus(); }
+  if (at() === 'home' || !$('h1', main)) { LOBBY.fill(sel); $(`[data-pick="${picking}"]`)?.focus({ preventScroll: true }); } else if (at() === 'films') { draw(); $(`[data-pick="${picking}"]`)?.focus(); }
 };
 
 const BILLS = [
@@ -73,29 +63,23 @@ const BILLS = [
   ['Maids with a plan', 'Two households that should have checked references.', 'the-handmaiden', 'parasite'],
   ['The train is the hero', 'Mind the gap between 1926 and 1938.', 'the-general', 'the-lady-vanishes'],
 ];
-const bill = ([t, s, a, b]) => `<li class="bill"><a href="#film-${a}" aria-label="${esc(FILM[a].title)}">${art(FILM[a])}</a><a href="#film-${b}" aria-label="${esc(FILM[b].title)}">${art(FILM[b])}</a><div><h3>${t}</h3><p>${s}</p><button data-bill="${a},${b}">Book both</button></div></li>`;
+const bill = ([t, s, a, b]) => `<li class="bill"><a href="#film-${a}" aria-label="${esc(FILM[a].title)}">${art(FILM[a])}</a><a href="#film-${b}" aria-label="${esc(FILM[b].title)}">${art(FILM[b])}</a><div><h3>${t}</h3><p>${s}</p><button data-bill="${a},${b}">Add both</button></div></li>`;
 
 /* ---------- pages ---------- */
-const ORDER = ['scifi', 'fantasy', 'heartbreak', 'musical', 'noir', 'suspense', 'romcom', 'horror', 'western', 'epic', 'comedy', 'caper'];
-const palace = () => `<section class="band palace" id="rooms-top"><div class="in"><h2>Twelve rooms, one roof</h2><p class="sub">We took the front wall off. Walk into whichever one is making the right noise.</p>
-<div class="house"><svg class="roof" viewBox="0 0 1240 150" aria-hidden="true"><path fill="#f1d3ab" d="M0 150v-26h150v-20h130V84h130V60h120V34h180v26h120v24h130v20h130v20h150v26z"/><path fill="#c97a5a" d="M0 124h150v8H0zM150 104h130v8H150zM280 84h130v8H280zM410 60h120v8H410zM530 34h180v8H530zM710 60h120v8H710zM830 84h130v8H830zM960 104h130v8H960zM1090 124h150v8h-150z"/><path fill="#d8402b" d="M620 48l8 22 24 1-19 14 7 23-20-13-20 13 7-23-19-14 24-1z"/><path stroke="#c97a5a" stroke-width="4" d="M560 150V76M580 150V76M660 150V76M680 150V76"/><path fill="#5f1610" d="M617 0h6v36h-6z"/><path fill="#e9b44c" d="M623 2l52 9-52 10z"/></svg>
-<div class="floors">${ORDER.map(id => { const r = ROOM[id]; return `<a class="cell" href="#room-${id}">${scene(id)}<span><b>${r.name}</b>${r.kind}</span></a>`; }).join('')}</div><div class="step"></div></div></div></section>`;
 const V = {
   home() {
-    look(PALACE); const r = rng(77); let city = '', x = 0; while (x < 1400) { const w = 40 + r() * 70, h = 80 + r() * 210; city += `<path d="M${x.toFixed(0)} 400V${(400 - h).toFixed(0)}h${(w * .3).toFixed(0)}v-16h${(w * .4).toFixed(0)}v16h${(w * .3).toFixed(0)}V400z"/>`; x += w; }
-    main.innerHTML = `<section class="front"><svg class="city" viewBox="0 0 1400 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="#08272c">${city}</g></svg>
-<div class="canopy"><div class="blade" aria-hidden="true">${[...'ARGENT'].map(c => `<span>${c}</span>`).join('')}</div>
-<div class="sign"><div class="bulbs" aria-hidden="true">${'<i></i>'.repeat(46)}</div><div class="board"><h1 tabindex="-1">What do you feel like tonight?</h1><p class="say"></p>
-<div class="ctl"><p id="howmany" aria-live="polite"></p><a class="btn" id="seeall" href="#films">See them all</a><button class="btn line" id="usher">Usher, choose for me</button><button class="btn line" id="clear">Clear the letters</button></div></div><div class="bulbs" aria-hidden="true">${'<i></i>'.repeat(46)}</div></div></div></section>
-<section class="strip"><div class="in"><h2 id="striph" style="font-size:26px;margin-bottom:12px"></h2><div class="reel" id="live"></div></div></section>
-${palace()}
-<section class="band"><div class="in"><h2>Come in by mood</h2><p class="sub">Every card is a door, and each has its own page.</p><div class="grid">${TERMS.filter(t => t.facet === 'mood').map(t => `<a class="card" href="#${t.key}">${tcard(t)}<span class="vh">${t.name}, ${t.films.length} films</span></a>`).join('')}</div><p style="margin-top:28px"><a class="btn" href="#directory">Stories, places, looks and more</a></p></div></section>
-<section class="band" style="background:#7c1d14"><div class="in"><h2>The projectionist's double bills</h2><p class="sub">Two films that ought to meet.</p><ul class="bills">${BILLS.map(bill).join('')}</ul></div></section>`;
-    lightUp();
-    $('#clear').onclick = () => { sel = {}; save('marquee', sel); lightUp(); $('.slot').focus(); };
-    $('#usher').onclick = e => { const l = matches(sel); if (l.length) go('film-' + pickOne(l).id, e); };
+    look({ ...PALACE, id: 'lobby' }); main.innerHTML = ''; main.hidden = true; LOBBY.show(sel, fresh); fresh = false;
   },
-  rooms() { look(PALACE); main.innerHTML = palace().replace('<h2>', '<h1 tabindex="-1" style="font-size:clamp(38px,6vw,76px)">').replace('</h2>', '</h1>'); },
+  rooms() {
+    look(PALACE); main.innerHTML = `<section class="tower band"><div class="in"><h1 tabindex="-1" style="font-size:clamp(38px,6vw,76px)">Twelve floors</h1><p class="lede" style="margin-top:8px">Each floor is a different kind of film, with its own look and its own game. Choose one to go in.</p><div class="block"></div></div></section>`;
+    const b = LOBBY.building($('.block', main), 'a'); stopGame = b.stop; document.fonts.ready.then(b.size);
+  },
+  moods() {
+    look(PALACE); const wall = k => `<div class="grid">${TERMS.filter(t => t.facet === k).map(t => `<a class="card" href="#${t.key}">${tcard(t)}<span class="cap">${esc(t.line)}</span><span class="vh">${esc(t.name)}, ${t.films.length} films</span></a>`).join('')}</div>`;
+    main.innerHTML = `<section class="band"><div class="in"><h1 tabindex="-1" style="font-size:clamp(38px,6vw,76px)">How do you want to feel?</h1><p class="lede" style="margin-top:8px">Pick a mood and see the films that will get you there.</p>${wall('mood')}
+<h2 style="margin-top:1.8em">Or what sort of night is it?</h2>${wall('night')}<p style="margin-top:34px"><a class="btn line" href="#directory">Stories, looks and every other word</a></p></div></section>`;
+  },
+  eras() { stopGame = ERAS.show(main, { look, dress, card, art, count: n, lucky: l => go('film-' + pickOne(l).id) }); },
   room(id) {
     const r = ROOM[id]; look({ c: r.c, face: r.face, id }); const g = GAMES[id], rest = r.films.filter(f => !r.shelves.some(s => s[2](f)));
     const sib = ROOMS.filter(x => x.id !== id && x.id !== r.opp).map(x => [x, r.films.filter(f => f.room.includes(x.id)).length]).sort((a, b) => b[1] - a[1]).slice(0, 2);
@@ -113,7 +97,7 @@ ${palace()}
     const t = TERM[key]; look(dress(t.pal, t.face, Object.keys(FACE).find(k => FACE[k] === t.face))); const F = FACETS[t.facet], best = [...t.films].sort((a, b) => b.mood.length + b.look.length - a.mood.length - a.look.length);
     const with_ = FK.filter(k => k !== t.facet && k !== 'room' && k !== 'made').flatMap(k => tally(t.films, k).slice(0, 3)).filter(([x, c]) => c > 1).map(([x, c]) => [x, c, c / t.films.length / (x.films.length / FILMS.length)]).sort((a, b) => b[2] - a[2]).slice(0, 9);
     const others = TERMS.filter(x => x.facet === t.facet && x !== t), ac = t.facet === 'mood' && TERM['mood-' + ACROSS[t.id]], byRoom = tally(t.films, 'room').slice(0, 3);
-    main.innerHTML = `<section class="band word p-${t.comp}"><div class="in"><div><p class="kind">${F.name}</p><h1 tabindex="-1">${esc(t.name)}</h1><p class="lede">${esc(t.line)}</p><div class="row"><button class="btn" data-lucky="${key}">Choose one for me</button>${SLOTS.some(s => s[0] === t.facet) ? `<button class="btn line" data-put="${key}">Put it on the marquee</button>` : ''}</div></div>${tcard(t)}</div></section>
+    main.innerHTML = `<section class="band word p-${t.comp}"><div class="in"><div><p class="kind">${F.name}</p><h1 tabindex="-1">${esc(t.name)}</h1><p class="lede">${esc(t.line)}</p><div class="row"><button class="btn" data-lucky="${key}">Choose one for me</button>${t.facet === 'made' || t.facet === 'when' ? `<a class="btn line" href="#eras" data-era="${key}">See it on the big screen</a>` : ''}${SLOTS.includes(t.facet) && t.facet !== 'made' ? `<button class="btn line" data-put="${key}">Take it to the lobby</button>` : ''}</div></div>${tcard(t)}</div></section>
 <section class="band toy" style="border-top:0"><div class="in"><h2>${n(t.films.length, 'film')}</h2>${t.films.length > 5 ? sorter() : ''}<div class="grid" id="grid">${sorted(best).map(f => card(f)).join('')}</div></div></section>
 <section class="band"><div class="in">${with_.length ? `<h2>Goes well with</h2><p class="sub">Words that turn up beside this one more often than you'd expect.</p><div class="chips" style="margin-top:20px">${with_.map(([x, c]) => `<button class="chip" data-both="${key} ${x.key}">${esc(x.name)} <small>${c}</small></button>`).join('')}</div>` : ''}
 ${ac ? `<h2 style="margin-top:1.6em">Had enough? Cross the hall</h2><div class="three"><a class="way" href="#${ac.key}">${tcard(ac)}<div><h3>${ac.name}</h3><p>${ac.line}</p></div></a></div>` : ''}
@@ -126,7 +110,7 @@ ${ac ? `<h2 style="margin-top:1.6em">Had enough? Cross the hall</h2><div class="
     const g = (k, h) => `<div><h3>${h}</h3><div class="chips">${f[k].map(x => chip(TERM[k + '-' + x])).join('')}</div></div>`;
     main.innerHTML = `<section class="band word film p-${f.comp}" id="hero"><div class="in"><div class="head"><p class="kind"><a href="#room-${f.room[0]}">${ROOM[f.room[0]].name}</a></p><h1 tabindex="-1">${esc(f.title)}</h1><p class="facts">${f.year}. Directed by ${esc(f.director)}. ${hm(f.mins)}, ${names(f)}. ${esc(f.country)}.</p></div><figure>${art(f, true)}${credit(f)}</figure><div class="trailer"></div><div class="body"><p class="lede">${esc(f.text)}</p><p class="tale">${esc(SYNOPSES[f.id])}</p><div class="row">${addBtn(f)}${REEL.html(f)}</div><button class="quiet" data-reel type="button" hidden></button></div></div></section>
 <section class="band made"><div class="in"><h2>Who made it</h2>${people(f)}<p class="sub" style="margin-top:22px">Set in ${esc(f.setting.replace(/^(A|An|The) /, m => m.toLowerCase()))}. Credits as listed on <a href="https://en.wikipedia.org/wiki/${f.wiki}" target="_blank" rel="noopener">Wikipedia</a>.</p></div></section>
-<section class="band toy" style="border-top:0"><div class="in"><h2>What it's made of</h2><p class="sub">Tap any of these to find more films with the same thing in them.</p><div class="genes">${g('mood', 'Mood')}${g('story', 'Story')}${g('look', 'Look and sound')}${g('night', 'Good for')}<div><h3>Where and when</h3><div class="chips">${chip(TERM['place-' + f.place[0]])}${chip(TERM['when-' + f.when[0]])}${chip(TERM['made-' + f.made[0]], ' <small>made</small>')}</div></div>${g('room', 'Rooms')}</div></div></section>
+<section class="band toy" style="border-top:0"><div class="in"><h2>What it's made of</h2><p class="sub">Tap any of these to find more films with the same thing in them.</p><div class="genes">${g('mood', 'Mood')}${g('story', 'Story')}${g('look', 'Look and sound')}${g('night', 'Good for')}<div><h3>Where and when</h3><div class="chips">${chip(TERM['place-' + f.place[0]])}${chip(TERM['when-' + f.when[0]])}${chip(TERM['made-' + f.made[0]], ' <small>made</small>')}</div></div>${g('room', 'Rooms')}${keywords(f).length ? `<div><h3>Keywords</h3><div class="chips">${keywords(f).map(k => `<button class="chip" data-say="${esc(k)}">${esc(k[0].toUpperCase() + k.slice(1))}</button>`).join('')}</div></div>` : ''}</div></div></section>
 <section class="band"><div class="in"><h2>Three ways out of here</h2><p class="sub">Each keeps one thing about this film and changes another.</p><div class="three">${ways.map(w => `<a class="way" href="#film-${w.g.id}">${art(w.g)}<div><p>${w.title}</p><h3>${esc(w.g.title)}</h3><p>${esc(w.say)}</p></div></a>`).join('')}</div>
 <h2 style="margin-top:1.6em">Closest relatives</h2><p class="sub">Matched on what they have in common, not on who else watched them.</p><div class="like">${near.map(x => `<a class="card" href="#film-${x.g.id}">${art(x.g)}<span class="cap"><b>${esc(x.g.title)}</b>${x.g.year}<small>Shares ${x.why.filter(t => t.facet !== 'room').slice(0, 3).map(t => t.name.toLowerCase()).join(', ')}</small></span></a>`).join('')}</div></div></section>`;
     stopGame = REEL.show(f, $('#hero'));
@@ -152,33 +136,33 @@ ${FK.filter(k => k !== 'room').map(k => `<section class="facet" id="d-${k}" tabi
     stopGame = () => $('#atlas')?.stop?.(); const ks = Object.keys(PINS); $('#fly').onclick = () => a.go(pickOne(ks.filter(k => k !== cur)));
   },
   search() {
-    look(PALACE); $('#q').value = query; const r = ask(query), word = g => g.keys.map(k => `<a class="chip" href="#${k}">${esc(TERM[k].name)}</a>`).join('');
-    const ex = ['funny heist, not violent', 'black and white in Paris', 'sad love story under 100 minutes', 'creepy 1960s', 'road trip with the kids', 'Billy Wilder', 'Australian comedy', 'detective in the rain', 'something like Casablanca', 'a thriller on a train'];
+    look(PALACE); $('#q').value = query; const r = seek(query), word = g => g.keys.map(k => `<a class="chip" href="#${k}">${esc(TERM[k].name)}</a>`).join('');
+    const ex = ['funny heist, not violent', 'black and white in Paris', 'sad love story under 100 minutes', 'creepy 1960s', 'road trip with the kids', 'Humphrey Bogart', 'films with a train', 'Billy Wilder', 'Australian comedy', 'detective in the rain', 'something like Casablanca', 'a thriller on a train'];
     main.innerHTML = `<section class="band"><div class="in"><h1 tabindex="-1" style="font-size:clamp(34px,5.6vw,70px)">${query ? `“${esc(query)}”` : 'Describe a film'}</h1>
 ${r.heard.length || r.refused.length || r.need?.length ? `<div class="heard"><h3>What I took that to mean</h3><div class="chips" style="margin-top:10px">${r.heard.map(word).join('')}${r.need.map(x => `<span class="chip">${esc(x.label)}</span>`).join('')}${r.refused.map(g => `<span class="chip">Not ${esc(g.word)}</span>`).join('')}</div>${r.lost.length ? `<p style="margin-top:10px">I don't know ${r.lost.map(w => `“${esc(w)}”`).join(' or ')} yet.</p>` : ''}</div>` : ''}
-<p class="lede" style="margin-top:20px" id="found">${query ? r.hits.length ? `${n(r.hits.length, 'film')} fit${r.hits.length === 1 ? 's' : ''}.` : r.near.length ? 'Nothing fits all of that, but these come close.' : 'Nothing in the building fits that. There are only 170 films here so far.' : 'Say it the way you\'d say it to a friend.'}</p>
-<div class="grid">${r.hits.slice(0, 60).map(f => card(f)).join('')}</div>
+<p class="lede" style="margin-top:20px" id="found">${query ? r.hits.length ? r.as ? `${n(r.hits.length, 'film')} for “${esc(r.as)}”.` : `${n(r.hits.length, 'film')} fit${r.hits.length === 1 ? 's' : ''}.` : r.near.length ? 'Nothing fits all of that, but these come close.' : 'Nothing in the building fits that. There are only ${FILMS.length} films here so far.' : 'Try an actor, a director, a title, a keyword like “train”, or a whole sentence.'}</p>
+<div class="grid">${r.hits.slice(0, 60).map(f => { const w = because(f, r.as || query); return card(f, w && `<small class="why">${esc(w)}</small>`); }).join('')}</div>
 ${r.near.length ? `${r.hits.length ? '<h2 style="margin-top:1.6em">Close, but missing something</h2>' : ''}<div class="grid">${r.near.map(f => card(f)).join('')}</div>` : ''}
 <h2 style="margin-top:1.6em">Try saying</h2><div class="chips" style="margin-top:18px">${ex.map(x => `<button class="chip" data-say="${esc(x)}">${esc(x)}</button>`).join('')}</div></div></section>`;
   },
-  programme() {
+  evening() {
     look(PALACE); const l = prog.map(id => FILM[id]); let t = (([h, m]) => h * 60 + +m)(start.split(':')); const clock = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; }, t0 = t;
-    const rows = l.map((f, i) => { const s = t; t += f.mins; const row = `<li>${art(f)}<div><time>${clock(s)}</time><br><b><a href="#film-${f.id}">${esc(f.title)}</a></b><br>${f.year}, ${hm(f.mins)}</div><span class="mini"><button data-mv="${i},-1" aria-label="Move ${esc(f.title)} earlier" ${i ? '' : 'disabled'}>↑</button><button data-mv="${i},1" aria-label="Move ${esc(f.title)} later" ${i < l.length - 1 ? '' : 'disabled'}>↓</button><button data-add="${f.id}" aria-label="Remove ${esc(f.title)}">✕</button></span></li>`; if (i < l.length - 1) t += 15; return row + (i < l.length - 1 ? '<li class="gap">Interval, fifteen minutes. Ices in the foyer.</li>' : ''); }).join('');
-    main.innerHTML = `<section class="band"><div class="in"><h1 tabindex="-1" style="font-size:clamp(38px,6vw,76px)">Tonight's programme</h1><p class="lede">${l.length ? 'Your running order, with intervals.' : 'Nothing booked yet. Add a film from its page, or take one of the projectionist\'s pairs.'}</p>
-${l.length ? `<div class="prog"><div class="bookl"><h2 style="text-align:center;margin-bottom:12px">The Argent presents</h2><ol>${rows}</ol><p style="text-align:center;margin-top:16px"><b>Curtain down at ${clock(t)}</b><br>${hm(t - t0)} in your seat</p></div><div><h3>Doors</h3><p style="margin:6px 0 10px"><label for="start">First film starts at</label></p><input type="time" id="start" value="${start}"><div class="row" style="margin-top:20px"><button class="btn" id="copy">Copy the programme</button><button class="btn line" id="empty">Clear it</button></div><p id="copied" aria-live="polite" style="margin-top:10px"></p></div></div>` : ''}
-<h2 style="margin-top:1.6em">${l.length ? 'Or change your mind entirely' : 'The projectionist\'s double bills'}</h2><ul class="bills">${BILLS.map(bill).join('')}</ul></div></section>`;
+    const rows = l.map((f, i) => { const s = t; t += f.mins; const row = `<li>${art(f)}<div><time>${clock(s)}</time><br><b><a href="#film-${f.id}">${esc(f.title)}</a></b><br>${f.year}, ${hm(f.mins)}</div><span class="mini"><button data-mv="${i},-1" aria-label="Move ${esc(f.title)} earlier" ${i ? '' : 'disabled'}>↑</button><button data-mv="${i},1" aria-label="Move ${esc(f.title)} later" ${i < l.length - 1 ? '' : 'disabled'}>↓</button><button data-add="${f.id}" aria-label="Remove ${esc(f.title)}">✕</button></span></li>`; if (i < l.length - 1) t += 15; return row + (i < l.length - 1 ? '<li class="gap">A 15 minute break</li>' : ''); }).join('');
+    main.innerHTML = `<section class="band"><div class="in"><h1 tabindex="-1" style="font-size:clamp(38px,6vw,76px)">My evening</h1><p class="lede" style="margin-top:8px">${l.length ? 'Your films in order, with a start time for each and when you\'ll finish.' : 'Plan a film night. Press “Add to my evening” on any film, and this page works out the start times, the breaks and when you\'ll finish. Or start with one of these pairs.'}</p>
+${l.length ? `<div class="prog"><div class="bookl"><h2 style="text-align:center;margin-bottom:12px">The Argent presents</h2><ol>${rows}</ol><p style="text-align:center;margin-top:16px"><b>Finished by ${clock(t)}</b><br>${hm(t - t0)} altogether</p></div><div><h3>Start time</h3><p style="margin:6px 0 10px"><label for="start">First film starts at</label></p><input type="time" id="start" value="${start}"><div class="row" style="margin-top:20px"><button class="btn" id="copy">Copy the plan</button><button class="btn line" id="empty">Clear it</button></div><p id="copied" aria-live="polite" style="margin-top:10px"></p></div></div>` : ''}
+<h2 style="margin-top:1.6em">${l.length ? 'Or change your mind entirely' : 'Two films that go well together'}</h2><ul class="bills">${BILLS.map(bill).join('')}</ul></div></section>`;
     if (!l.length) return;
     $('#start').onchange = e => { if (e.target.value) { start = e.target.value; save('start', start); draw(); $('#start').focus(); } };
     $('#empty').onclick = () => { prog = []; keep(); draw(); $('h1').focus(); };
-    $('#copy').onclick = () => { let m = t0; const txt = ['Tonight at The Argent', ...l.map(f => { const s = `${clock(m)}  ${f.title} (${f.year}), ${hm(f.mins)}`; m += f.mins + 15; return s; }), `Curtain down at ${clock(t)}`].join('\n'); navigator.clipboard.writeText(txt).then(() => $('#copied').textContent = 'Copied.', () => $('#copied').textContent = 'Your browser would not allow copying here.'); };
+    $('#copy').onclick = () => { let m = t0; const txt = ['Tonight at The Argent', ...l.map(f => { const s = `${clock(m)}  ${f.title} (${f.year}), ${hm(f.mins)}`; m += f.mins + 15; return s; }), `Finished by ${clock(t)}`].join('\n'); navigator.clipboard.writeText(txt).then(() => $('#copied').textContent = 'Copied.', () => $('#copied').textContent = 'Your browser would not allow copying here.'); };
   },
   about() {
     look(PALACE); main.innerHTML = `<section class="band about"><div class="in"><h1 tabindex="-1" style="font-size:clamp(38px,6vw,76px)">How it was sorted</h1><p class="lede" style="margin-top:12px">Most film sites ask what genre you want. This one asks what you feel like, what should happen, and where you'd like to go.</p>
 <h2>What's checked</h2><p>For each of the ${FILMS.length} films, the year, director, cast, crew, country, running time and setting were read on its Wikipedia page on 30 December 2026. Some films exist in several cuts, so running times can differ from your copy.</p>
 <h2>What's opinion</h2><p>Moods, stories, looks, occasions and rooms are this site's own judgement, and so is every description. Two follow from the facts: “In bed by ten” is 95 minutes or less, and “Make an evening of it” is 150 or more.</p>
-<h2>How films are matched</h2><p>Two films are related by the words they share. Rare words count for more than common ones, so sharing “a long con” means more than sharing “witty”. Nobody's viewing is tracked. Your programme is kept in your own browser.</p>
-<h2>The pictures</h2><p>The rooms and the painted posters were drawn for this site. ${POSTER_COUNT} films show their original poster from Wikimedia Commons, which lists it as public domain. That is mostly under US law, so it may still be in copyright elsewhere. The other films show the picture YouTube gives for one of their trailers, sent straight from YouTube, set into a painted poster. Those pictures belong to whoever made or posted the trailer. Each film's page links to where its picture came from. The map outline is from Natural Earth, which is in the public domain.</p>
-<h2 id="privacy">Trailers and privacy</h2><p>Trailers come from YouTube, in YouTube's own player, and belong to whoever put them there. One plays silently on a film's page until you ask for sound, and you can turn that off on any film's page. When a trailer or a trailer's picture loads, YouTube learns that your device asked for it, so <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's terms</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a> apply. The lettering comes from Google Fonts.</p><p style="margin-top:12px">This site has no accounts, no adverts and no tracking of its own. Your programme and choices stay in your own browser.</p>
+<h2>How films are matched</h2><p>Two films are related by the words they share. Rare words count for more than common ones, so sharing “a long con” means more than sharing “witty”. Nobody's viewing is tracked. Your evening is kept in your own browser.</p>
+<h2>The pictures</h2><p>The rooms and the painted posters were drawn for this site. ${POSTER_COUNT} films show their original poster from Wikimedia Commons, which lists it as public domain. That is mostly under US law, so it may still be in copyright elsewhere. The other films show the picture YouTube gives for one of their trailers, sent straight from YouTube, set into a painted poster. Those pictures belong to whoever made or posted the trailer. Each film's page links to where its picture came from. The map outline is from Natural Earth, which is in the public domain. The hotel is drawn with three.js, which is free to use under the MIT licence.</p>
+<h2 id="privacy">Trailers and privacy</h2><p>Trailers come from YouTube, in YouTube's own player, and belong to whoever put them there. One plays silently on a film's page until you ask for sound, and you can turn that off on any film's page. When a trailer or a trailer's picture loads, YouTube learns that your device asked for it, so <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's terms</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a> apply. The lettering comes from Google Fonts.</p><p style="margin-top:12px">This site has no accounts, no adverts and no tracking of its own. Your evening and choices stay in your own browser.</p>
 <h2>Where the idea comes from</h2><p>Jinni, a film search site that closed to the public in 2015, let people search by mood, plot, style and setting. This is a new site with its own words, look and code, and isn't connected to it.</p></div></section>`;
   },
 };
@@ -191,18 +175,22 @@ const resort = l => { const s = $('#sort'); if (s) s.onchange = () => { sort = s
 const keep = () => { save('programme', prog); $('#count').textContent = prog.length ? `(${prog.length})` : ''; };
 
 /* ---------- moving between pages ---------- */
-const at = () => decodeURIComponent(location.hash.slice(1)) || 'home';
+const at = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'home'; return h === 'programme' ? 'evening' : h; };   /* its old name */
+let fresh = false;   /* true when The Argent itself was pressed: come in at the lobby, not on the floor you left */
+const UNDER = { room: 'rooms', mood: 'moods', night: 'moods', made: 'eras', when: 'eras', place: 'map', story: 'directory', look: 'directory' };
 function draw() {
-  stopGame?.(); stopGame = null; const h = at(), [a, ...b] = h.split('-'), id = b.join('-');
+  stopGame?.(); stopGame = null; const h = at(), [a, ...b] = h.split('-'), id = b.join('-'), home = !(a === 'film' && FILM[id] || a === 'room' && ROOM[id] || FACETS[a] && TERM[h] || V[h] && !['home', 'film', 'room', 'term'].includes(h));
+  if (!home) { LOBBY.hide(); main.hidden = false; } hints();
   if (a === 'film' && FILM[id]) V.film(id); else if (a === 'room' && ROOM[id]) V.room(id); else if (FACETS[a] && TERM[h]) V.term(h); else if (V[h] && !['film', 'room', 'term'].includes(h)) V[h](); else V.home();
-  $$('.bar nav a').forEach(x => x.getAttribute('href') === '#' + h ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  $$('.bar nav a').forEach(x => ['#' + h, '#' + UNDER[a]].includes(x.getAttribute('href')) ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   watch();
+  if (home) return LOBBY.dress();
   STICK.page(a, a === 'film' ? FILM[id]?.room[0] : a === 'room' && ROOM[id] ? id : TERM[h] && tally(TERM[h].films, 'room')[0][0].id);
 }
 let first = true, px = innerWidth / 2, py = innerHeight / 2;
 addEventListener('pointerdown', e => { px = e.clientX; py = e.clientY; }, true);
 function turnPage() {
-  const swap = () => { draw(); scrollTo(0, 0); if (!first) ($('h1', main) || main).focus({ preventScroll: true }); first = false; };
+  const swap = () => { draw(); scrollTo(0, 0); if (!first) (main.hidden ? $('#hotel h1') : $('h1', main) || main).focus({ preventScroll: true }); first = false; };
   if (first || !document.startViewTransition || calm()) return swap();
   const s = document.documentElement.style; s.setProperty('--ix', px + 'px'); s.setProperty('--iy', py + 'px');
   try { const v = document.startViewTransition(swap); v.ready.catch(() => {}); v.finished.catch(() => {}); } catch { swap(); }
@@ -213,8 +201,9 @@ addEventListener('hashchange', turnPage);
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.pick) openPick(d.pick);
-  else if (d.add) { const f = FILM[d.add]; prog = prog.includes(f.id) ? prog.filter(x => x !== f.id) : [...prog, f.id]; keep(); if (at() === 'programme') { draw(); $('h1').focus(); } else $$(`[data-add="${f.id}"]`).forEach(x => { const had = document.activeElement === x; x.insertAdjacentHTML('afterend', addBtn(f)); const nx = x.nextElementSibling; x.remove(); if (had) nx.focus(); }); }
-  else if (d.bill) { prog = d.bill.split(','); keep(); go('programme'); }
+  else if (d.clear !== undefined) { sel = {}; save('marquee', sel); LOBBY.fill(sel); $('#hotel [data-pick]').focus({ preventScroll: true }); }
+  else if (d.add) { const f = FILM[d.add]; prog = prog.includes(f.id) ? prog.filter(x => x !== f.id) : [...prog, f.id]; keep(); if (at() === 'evening') { draw(); $('h1').focus(); } else $$(`[data-add="${f.id}"]`).forEach(x => { const had = document.activeElement === x; x.insertAdjacentHTML('afterend', addBtn(f)); const nx = x.nextElementSibling; x.remove(); if (had) nx.focus(); }); }
+  else if (d.bill) { prog = d.bill.split(','); keep(); go('evening'); }
   else if (d.mv) { const [i, k] = d.mv.split(',').map(Number);[prog[i], prog[i + k]] = [prog[i + k], prog[i]]; keep(); draw(); ($(`[data-mv="${i + k},${k}"]:not(:disabled)`) || $(`[data-mv="${i + k},${-k}"]`))?.focus(); }
   else if (d.lucky) go('film-' + pickOne(TERM[d.lucky].films).id);
   else if (d.put) { const t = TERM[d.put]; sel = { [t.facet]: t.id }; save('marquee', sel); go('home'); }
@@ -222,9 +211,26 @@ document.addEventListener('click', e => {
   else if (d.wipe !== undefined) { sel = {}; save('marquee', sel); draw(); $('h1').focus(); }
   else if (d.drop) { delete sel[d.drop]; save('marquee', sel); draw(); $('h1').focus(); }
   else if (d.jump) { const s = $('#' + d.jump); s.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); s.focus({ preventScroll: true }); }
-  else if (d.say) { query = d.say; save('query', query); go('search'); }
+  else if (d.say) { query = d.say; save('query', query); $('#q').value = query; hints(); go('search'); }
 });
-$('#find').onsubmit = e => { e.preventDefault(); query = $('#q').value.trim(); save('query', query); go('search'); };
+/* The Argent always goes back to the lobby: from another page, from a floor, from the moon, or from further down the page. */
+$('.brand').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; if (at() === 'home' && main.hidden) { e.preventDefault(); LOBBY.goHome(); } else fresh = true; };
+document.addEventListener('click', e => { const a = e.target.closest('[data-era]'); if (a) ERAS.open(a.dataset.era); });
+/* Searching. Films turn up as you type, and in the lobby the floors light up too. Find, or Enter, opens the full page. */
+const box = $('#find'), tips = $('#hints');
+if (innerWidth < 600) $('#q').placeholder = 'Film or actor';
+const hints = l => { tips.hidden = !l; tips.innerHTML = l || ''; if (!l) LOBBY.glow(null); };
+$('#q').oninput = e => {
+  const q = e.target.value.trim(); if (q.length < 2) return hints(); const r = seek(q), g = guess(q), l = r.hits.length ? r.hits : r.near, group = (h, x) => x ? `<h3>${h}</h3>${x}` : '';
+  const who = g.people.slice(0, 3).map(p => `<button type="button" class="word" data-say="${esc(p.name)}"><b>${esc(p.name)}</b><small>${n(p.films.size, 'film')}</small></button>`).join('');
+  const heard = r.as ? [] : r.heard.flatMap(x => x.keys).map(k => KEYWORDS.find(w => w.key === k)), words = [...new Set([...g.words, ...heard])].slice(0, who ? 2 : 4).map(w => w.key ? `<a class="word" href="#${w.key}"><b>${esc(w.name)}</b><small>${n(w.films.length, 'film')}</small></a>` : `<button type="button" class="word" data-say="${esc(w.name)}"><b>${esc(w.name[0].toUpperCase() + w.name.slice(1))}</b><small>${n(w.films.length, 'film')}</small></button>`).join('');
+  hints(`${group('People', who)}${group('Keywords', words)}${l.length ? `${group(r.hits.length ? 'Films' : 'Nothing fits all of that. These come close', l.slice(0, 5).map(f => `<a href="#film-${f.id}">${poster(f)}<span><b>${esc(f.title)}</b>${f.year}. ${esc(because(f, r.as || q) || 'Directed by ' + f.director)}</span></a>`).join(''))}<a class="all" href="#search">${l.length > 5 ? `See all ${l.length}` : 'Open the search page'}</a>` : who || words ? '' : '<p>Nothing here fits that yet.</p>'}`); LOBBY.glow(r.hits.length ? r.hits : null);
+};
+$('#q').onfocus = e => e.target.value.trim() && $('#q').oninput(e);
+box.onkeydown = e => { const l = [$('#q'), ...$$('a,button', tips)], i = l.indexOf(document.activeElement); if (e.key === 'Escape') { $('#q').focus(); hints(); } else if (!tips.hidden && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); } };
+box.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; if (a.classList.contains('all')) { query = $('#q').value.trim(); save('query', query); if (at() === 'search') { e.preventDefault(); turnPage(); } } else $('#q').value = ''; if (at() === a.getAttribute('href').slice(1)) hints(); });
+document.addEventListener('pointerdown', e => { if (!tips.hidden && !e.target.closest('#find')) hints(); });
+box.onsubmit = e => { e.preventDefault(); query = $('#q').value.trim(); save('query', query); hints(); go('search'); };
 
 const off = $('#stickman'), named = () => { off.textContent = STICK.on ? 'Give the stickman a night off' : 'Bring the stickman back'; };
 off.onclick = () => { STICK.power(!STICK.on); named(); }; named();
