@@ -49,7 +49,7 @@ async function ask(url, options = {}, { tries = 4, wait = 180000, what = 'the pa
     if (res.status !== 429 && res.status < 500) return res;
     last = new Skip(`${what} was busy (${res.status})`);
     const after = Number(res.headers.get('retry-after'));
-    if (n < tries - 1) await sleep(Math.min(after ? after * 1000 : 2000 * 2 ** n, 60000));
+    if (n < tries - 1) { const rest = Math.min(after ? after * 1000 : 2000 * 2 ** n, 60000); console.log(`  ${what} is busy (${res.status}), waiting ${Math.round(rest / 1000)} seconds`); await sleep(rest); }
   }
   throw last;
 }
@@ -125,35 +125,43 @@ export async function findFilm(asked) {
   if (link) return wikiPage(decodeURIComponent(link[1]));
   const [, title, year] = asked.trim().match(/^(.*?)(?:\s*\((\d{4})\))?$/);
   const got = await json(ADDRESS.wiki, { action: 'query', list: 'search', srsearch: `${title} ${year || ''} film`, srlimit: '12' }, 'Wikipedia');
+  if (got.query?.search?.some(s => s.title === asked)) { try { return await wikiPage(asked); } catch (e) { if (!(e instanceof Skip)) throw e; } }
   const near = (got.query?.search || []).map(s => s.title).filter(t => flat(t.replace(/ \([^)]*\)$/, '')) === flat(title) && !/\((?!.*film)[^)]*\)$/.test(t));
   const films = [];
   for (const t of near.slice(0, 5)) { try { const p = await wikiPage(t); if (!year || Math.abs(p.year - year) <= 1) films.push(p); } catch (e) { if (!(e instanceof Skip)) throw e; } }
   const seen = films.filter((f, i) => films.findIndex(g => g.page === f.page) === i);
   if (seen.length === 1) return seen[0];
-  if (seen.length > 1) throw new Skip(`there are several films called "${title}": ${seen.map(f => `${title} (${f.year})`).join(', ')}. Ask again with the year`);
+  if (seen.length > 1) throw new Skip(`there are several films called "${title}": ${seen.map(f => `${f.page}, ${f.year}`).join('; ')}. Ask again with the year, or paste the Wikipedia address`);
   throw new Skip(`no film called "${asked}" turned up on Wikipedia. Try the year in brackets, or paste its Wikipedia address`);
 }
 
 /* ---------- The rest of the facts: IMDb and Rotten Tomatoes pages, black and white, a free poster ---------- */
-export async function moreFacts(p) {
-  p.imdb = p.tomatoes = null; p.bw = null; p.poster = null;
-  if (p.item) {
-    const got = await json(ADDRESS.data, { action: 'wbgetentities', ids: p.item, props: 'claims' }, 'Wikidata');
-    const c = got.entities?.[p.item]?.claims || {};
+export async function moreFacts(films) {
+  const claims = {}; let busy = '';
+  const ids = [...new Set(films.map(p => p.item).filter(Boolean))];
+  for (let i = 0; i < ids.length; i += 40) {               // many films to a request, so Wikidata is asked as little as possible
+    try { const got = await json(ADDRESS.data, { action: 'wbgetentities', ids: ids.slice(i, i + 40).join('|'), props: 'claims' }, 'Wikidata'); for (const [k, e] of Object.entries(got.entities || {})) claims[k] = e.claims || {}; }
+    catch (e) { if (!(e instanceof Skip)) throw e; busy = e.message; }
+  }
+  for (const p of films) {
+    const c = claims[p.item] || {};
     const v = id => (c[id] || []).filter(x => x.rank !== 'deprecated').sort((a, b) => (b.rank === 'preferred') - (a.rank === 'preferred')).map(x => x.mainsnak?.datavalue?.value).filter(Boolean);
     p.imdb = v('P345').find(x => /^tt\d+$/.test(x)) || null;
     p.tomatoes = v('P1258').find(x => /^m\//.test(x))?.slice(2) || null;
     const colour = v('P462').map(x => x.id);
-    if (colour.length) p.bw = colour.includes('Q838368') && colour.length === 1;
+    p.bw = colour.length ? colour.includes('Q838368') && colour.length === 1 : null;
+    p.busy = claims[p.item] ? '' : busy;
+    try { p.poster = await freePoster(p); } catch (e) { if (!(e instanceof Skip)) throw e; p.poster = null; }
   }
+  return films;
+}
+async function freePoster(p) {
   const m = p.image.match(/wikipedia\/commons\/(?:thumb\/)?(\w\/\w\w)\/([^/]+)/);
-  if (m) {
-    const file = decodeURIComponent(m[2]);
-    const got = await json(ADDRESS.wiki, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'extmetadata' }, 'Wikimedia Commons');
-    const licence = got.query?.pages?.[0]?.imageinfo?.[0]?.extmetadata?.LicenseShortName?.value || '';
-    if (/public domain|^cc0|^pd/i.test(licence)) p.poster = { folder: m[1], file, licence };
-  }
-  return p;
+  if (!m) return null;
+  const file = decodeURIComponent(m[2]);
+  const got = await json(ADDRESS.wiki, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'extmetadata' }, 'Wikimedia Commons');
+  const licence = got.query?.pages?.[0]?.imageinfo?.[0]?.extmetadata?.LicenseShortName?.value || '';
+  return /public domain|^cc0|^pd/i.test(licence) ? { folder: m[1], file, licence } : null;
 }
 
 /* ---------- What a model is asked, and the shape it answers in ---------- */
@@ -212,7 +220,7 @@ export function check(site, a, p) {
   if (d < 10 || d > 36) wrong.push(`the description is ${d} words; it needs 15 to 28`);
 
   const page = p.all.toLowerCase(), both = a.synopsis + ' ' + a.description;
-  const names = [...new Set((both.match(/\b[\p{Lu}][\p{L}'-]+/gu) || []).map(w => w.replace(/'s$|'$/, '')))]
+  const names = [...new Set((both.match(/\b[\p{Lu}][\p{L}']+/gu) || []).map(w => w.replace(/'s$|'$/, '')))]
     .filter(w => !COMMON.has(w) && !page.includes(w.toLowerCase()) && !new RegExp(`(?:^|[.?!:]\\s+"?)${w}\\b`).test(both));
   if (names.length) look.push(`not on its Wikipedia page: ${names.join(', ')}`);
   const nums = [...new Set(both.match(/\b\d{2,4}\b/g) || [])].filter(x => !page.includes(x));
@@ -293,8 +301,8 @@ export function rowsFor(site, p, a) {
   const id0 = slug(p.title), id = site.FILM[id0] ? `${id0}-${p.year}` : id0;
   const dash = l => l.length ? l.join('; ') : '-', safe = s => String(s ?? '').replace(/[|`\\]|\$\{/g, ' ').replace(/\s+/g, ' ').trim();
   const row = (...c) => c.map(safe).join('|');
-  const todo = [];
-  for (const [name, v] of [['year', p.year], ['minutes', p.minutes], ['director', p.directors.length], ['country', p.countries.length], ['cast', p.stars.length], ['IMDb page', p.imdb], ['Rotten Tomatoes page', p.tomatoes], ['plot (Wikipedia has none, so read the synopsis with care)', p.plot]]) if (!v) todo.push(`Not found: ${name}.`);
+  const todo = p.busy ? [`Wikidata was busy, so look up the IMDb and Rotten Tomatoes pages by hand, or draft it again later.`] : [];
+  for (const [name, v] of [['year', p.year], ['minutes', p.minutes], ['director', p.directors.length], ['country', p.countries.length], ['cast', p.stars.length], ['IMDb page', p.imdb], ['Rotten Tomatoes page', p.tomatoes], ['plot (Wikipedia has none, so read the synopsis with care)', p.plot]]) if (!v && !(p.busy && / page$/.test(name))) todo.push(`Not found: ${name}.`);
   if (p.bw === null) todo.push(`Black and white or colour: Wikidata doesn't say. The row has colour.`);
   todo.push('Trailer: find one on YouTube and play it on the site before it goes in. Some are blocked on other sites.');
   todo.push(p.poster ? `Poster: Commons lists one as "${p.poster.licence}". Check that it's free in Australia too before using it.` : 'Poster: no free one found, so the site paints its own.');

@@ -155,11 +155,18 @@ async function draft() {
   if (!asked.length) quit('Say which film, for example: node writer/write.mjs draft "The Dish (2000)"');
   const [model] = chooseModels(o.model || settings.draftWith), purse = begin([model]);
   const done = [], failed = []; let stopped = '';
+  const found = new Map(), miss = (name, e) => { if (!(e instanceof W.Skip)) throw e; failed.push({ name, why: e.message }); console.log(`${name}: ${e.message}`); };
   for (const name of asked) {
     try {
-      const p = await W.moreFacts(await W.findFilm(name));
+      const p = await W.findFilm(name);
       const twin = site.FILMS.find(f => W.flat(f.title) === W.flat(p.title) && Math.abs(f.year - p.year) <= 1);
       if (twin) throw new W.Skip(`${twin.title} (${twin.year}) is already on the site`);
+      found.set(name, p); console.log(`Read Wikipedia: ${p.page}`);
+    } catch (e) { miss(name, e); }
+  }
+  await W.moreFacts([...found.values()]);
+  for (const [name, p] of found) {
+    try {
       const talk = W.question(site, p, style, settings.examples, '');
       const r = await W.writeEntry(site, p, { ...model }, talk, { ...options(purse), ...(o.practice ? { answer: standIn('') } : {}) });
       if (!r.entry) throw new W.Skip(r.failed || flags(r));
@@ -167,8 +174,7 @@ async function draft() {
       console.log(`Drafted ${p.title} (${p.year}), ${usd(r.used.cost)}`);
     } catch (e) {
       if (e instanceof W.Stop) { stopped = e.message; break; }
-      if (!(e instanceof W.Skip)) throw e;
-      failed.push({ name, why: e.message }); console.log(`${name}: ${e.message}`);
+      miss(name, e);
     }
   }
   let t = `# Film drafts\n\nDrafts only. Nothing on the site has changed.${o.practice ? ' **PRACTICE RUN: the writing is borrowed from The Castle, and only the facts are real.**' : ` Written by ${md(model.name)} for ${usd(purse.spent)}.`}\n`;
@@ -185,23 +191,25 @@ async function facts() {
   const ids = split(o.films).length ? split(o.films) : site.FILMS.map(f => f.id), off = [], miss = {}, near = (a, b) => W.flat(String(a)) === W.flat(String(b));
   let n = 0;
   const tally = {}, mark = (id, what, ok, was, now) => { (tally[what] ||= [0, 0])[ok ? 0 : 1]++; if (!ok) off.push(`${id} | ${what} | site: ${was} | read: ${now}`); };
+  const read = {};
   for (const id of ids) {
     const f = site.FILM[id]; if (!f) quit(`No film called ${id} on the site.`);
-    try {
-      const p = await W.moreFacts(await W.wikiPage(decodeURIComponent(f.wiki))); n++;
-      mark(id, 'title', near(f.title, p.title), f.title, p.title);
-      mark(id, 'year', f.year === p.year, f.year, p.year);
-      mark(id, 'director', near(f.director, W.and(p.directors)), f.director, W.and(p.directors));
-      mark(id, 'minutes', Math.abs(f.mins - p.minutes) <= 2, f.mins, p.minutes);
-      mark(id, 'country', near(f.country, p.countries.join(', ')), f.country, p.countries.join(', '));
-      mark(id, 'cast', near(f.cast.split(', ')[0], p.stars[0] || ''), f.cast, p.stars.slice(0, 3).join(', '));
-      mark(id, 'black and white', f.bw === !!p.bw, f.bw, p.bw);
-      mark(id, 'IMDb', site.ELSEWHERE[id][0] === p.imdb, site.ELSEWHERE[id][0], p.imdb);
-      mark(id, 'Rotten Tomatoes', site.ELSEWHERE[id][1] === p.tomatoes, site.ELSEWHERE[id][1], p.tomatoes);
-      mark(id, 'plot found', p.plot.length > 400, '', p.plot.length);
-      mark(id, 'credits found', !!(p.writers.length && p.producers.length), '', `${p.writers.length} writers, ${p.producers.length} producers`);
-    } catch (e) { miss[id] = e.message; }
-    if ((n + Object.keys(miss).length) % 20 === 0) console.log(`${n} read, ${Object.keys(miss).length} not`);
+    try { read[id] = await W.wikiPage(decodeURIComponent(f.wiki)); if (++n % 20 === 0) console.log(`${n} pages read`); } catch (e) { if (!(e instanceof W.Skip)) throw e; miss[id] = e.message; }
+  }
+  await W.moreFacts(Object.values(read));
+  for (const [id, p] of Object.entries(read)) {
+    const f = site.FILM[id];
+    mark(id, 'title', near(f.title, p.title), f.title, p.title);
+    mark(id, 'year', f.year === p.year, f.year, p.year);
+    mark(id, 'director', near(f.director, W.and(p.directors)), f.director, W.and(p.directors));
+    mark(id, 'minutes', Math.abs(f.mins - p.minutes) <= 2, f.mins, p.minutes);
+    mark(id, 'country', near(f.country, p.countries.join(', ')), f.country, p.countries.join(', '));
+    mark(id, 'cast', near(f.cast.split(', ')[0], p.stars[0] || ''), f.cast, p.stars.slice(0, 3).join(', '));
+    mark(id, 'black and white', f.bw === !!p.bw, f.bw, p.bw);
+    mark(id, 'IMDb', site.ELSEWHERE[id][0] === p.imdb, site.ELSEWHERE[id][0], p.imdb);
+    mark(id, 'Rotten Tomatoes', site.ELSEWHERE[id][1] === p.tomatoes, site.ELSEWHERE[id][1], p.tomatoes);
+    mark(id, 'plot found', p.plot.length > 400, '', p.plot.length);
+    mark(id, 'credits found', !!(p.writers.length && p.producers.length), '', `${p.writers.length} writers, ${p.producers.length} producers`);
   }
   const t = `# Facts read from Wikipedia and Wikidata, against the site\n\n${n} of ${ids.length} films read.\n\n| | Same | Different |\n|---|---|---|\n${Object.entries(tally).map(([k, [a, b]]) => `| ${k} | ${a} | ${b} |`).join('\n')}\n\n${Object.entries(miss).map(([k, v]) => `- ${k}: ${md(v)}`).join('\n')}\n\n<details><summary>Differences</summary>\n\n${off.map(x => '- ' + md(x)).join('\n')}\n\n</details>\n`;
   save('facts.md', t); summary(t); console.log(t);

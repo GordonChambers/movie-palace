@@ -35,7 +35,7 @@ await new Promise(d => server.listen(0, '127.0.0.1', d));
 const at = `http://127.0.0.1:${server.address().port}`;
 Object.assign(W.ADDRESS, { wiki: at + '/wiki', data: at + '/data', router: at });
 test.after(() => server.close());
-const film = async () => W.moreFacts(await W.findFilm('The Kite Shop (1931)'));
+const film = async () => (await W.moreFacts([await W.findFilm('The Kite Shop (1931)')]))[0];
 const go = async (answers, max = 1) => { script = answers; asked = []; const purse = new W.Purse(max), p = await film(); return { purse, p, r: await W.writeEntry(site, p, MODEL(), W.question(site, p, 'STYLE', ['arrival'], ''), { key: 'sk-test', thinking: 'low', purse, schema: W.shape(site) }) }; };
 
 test('reads the facts from a Wikipedia page', async () => {
