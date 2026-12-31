@@ -1,0 +1,63 @@
+# Drafts film entries through OpenRouter. Started by hand only, and it never changes the site.
+# The key lives in this project's Actions secrets as OPENROUTER_API_KEY. See writer/README.md.
+name: Film writer
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: What to do
+        type: choice
+        default: Compare the models (spends credit)
+        options:
+          - Compare the models (spends credit)
+          - Draft films (spends credit)
+          - Practice run (free, made-up answers)
+          - Check the facts it reads (free)
+      films:
+        description: "Films, split by semicolons. Drafts need this, like: The Dish (2000). Leave empty to compare on the usual ten"
+        type: string
+        required: false
+      models:
+        description: "Models, by name, split by commas. Leave empty for the usual ones"
+        type: string
+        required: false
+      max:
+        description: Stop once this many US dollars are spent
+        type: string
+        default: "1"
+permissions:
+  contents: read
+concurrency:
+  group: film-writer
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test the script (free)
+        run: node --test writer/test.mjs
+      - name: Run
+        env:
+          OPENROUTER_API_KEY: ${{ contains(inputs.job, 'spends credit') && secrets.OPENROUTER_API_KEY || '' }}
+          JOB: ${{ inputs.job }}
+          FILMS: ${{ inputs.films }}
+          MODELS: ${{ inputs.models }}
+          MAX: ${{ inputs.max }}
+        run: |
+          case "$JOB" in
+            Compare*)  node writer/write.mjs compare --films="$FILMS" --models="$MODELS" --max="$MAX" --out=out ;;
+            Draft*)    node writer/write.mjs draft --films="$FILMS" --model="$MODELS" --max="$MAX" --out=out ;;
+            Practice*) node writer/write.mjs compare --practice --films="$FILMS" --models="$MODELS" --out=out ;;
+            Check*)    node writer/write.mjs facts --films="$FILMS" --out=out ;;
+          esac
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: film-writer-results
+          path: out
+          if-no-files-found: ignore
+          retention-days: 90

@@ -16,6 +16,10 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` through an
 - The stickman lands by how fast he falls: on his feet, then in a way of his own for each costume, then in a heap. Touch him and each of his 37 costumes has a game (`js/stick-play.js`). Links and buttons always come before the game. `stickman.html` is a page for trying every costume, landing and game, and it checks them all. It isn't in the menu.
 - The wishlist (`js/wishlist.js`, `css/wishlist.css`) is for films to see some day. Lists are saved in the visitor's own browser under `argent-wishlists`, and nothing is sent anywhere. The site used to be called The Argent, and everything it saves in browsers still has a name starting `argent-`: keep those names, or people lose their lists. Any new film card should be wrapped in `WISH.pin(film, html)` so it gets its heart.
 
+## New films
+
+`writer/` holds a script that drafts film entries through OpenRouter and compares models side by side. It only writes drafts and is started by hand (`.github/workflows/film-writer.yml`). See `writer/README.md`.
+
 ## Hosting
 
 The site is served as it stands, from the top folder of `main`. GitHub Pages does that by itself. `vercel.json` tells Vercel the same: no framework, nothing to install, nothing to build. It also lets browsers keep pictures, and any css or js file asked for with a `?v=` number, for a day, so raise that number whenever a file changes.
