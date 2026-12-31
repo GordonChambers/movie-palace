@@ -11,10 +11,15 @@ async function carry(e, url, name) {
   const now = performance.now(); free = Math.max(now, free) + size / cfg.kbs; kb += size / 1000; log.push([Math.round(size / 1000), url.replace(/.*\//, '').slice(0, 40)]); await sleep(free + cfg.rtt - now);
   return r;
 }
+/* A new address for every picture on every run, so nothing comes out of the browser's memory. */
+async function fresh(n, name, p) {
+  const r = await p; if (name !== 'js/real-posters.js') return r;
+  return new Response((await r.text()).replace('/mqdefault.jpg`', `/mqdefault.jpg?r=${n}\``), { headers: { 'content-type': 'text/javascript' } });
+}
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), run = new URL('run/', HERE).pathname;
   if (u.origin !== HERE.origin) return e.respondWith(carry(e, e.request.url));
   if (!u.pathname.startsWith(run)) return;
-  const name = u.pathname.slice(run.length) || 'index.html';
-  e.respondWith(carry(e, new URL(cfg.after && AFTER.includes(name) ? 'after/' + name : name, cfg.after && AFTER.includes(name) ? HERE : ROOT).href, name));
+  const [n, ...rest] = u.pathname.slice(run.length).split('/'), name = rest.join('/') || 'index.html';
+  e.respondWith(fresh(n, name, carry(e, new URL(cfg.after && AFTER.includes(name) ? 'after/' + name : name, cfg.after && AFTER.includes(name) ? HERE : ROOT).href, name)));
 });
