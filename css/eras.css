@@ -50,6 +50,5 @@
 .stack>div{display:flex;flex-wrap:wrap-reverse;gap:3px}.stack a{flex:0 0 calc((100% - 6px)/3);display:block;transition:transform .15s}.stack a .poster{border-radius:0}.stack a:hover,.stack a:focus-visible{transform:scale(1.35);z-index:2;position:relative}
 .stack button{width:100%;margin-top:6px;min-height:44px;border:0;border-top:4px solid color-mix(in srgb,var(--ink) 40%,transparent);background:none;font-weight:600;line-height:1.15}.stack.here button{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 28%,transparent)}.stack:not(.here) a{opacity:.82}
 
-.f-era .bar{--bg:#0b0708;--ink:#fbf0d2;--soft:#1e150c;--acc:#e8c06a;--on:#1b1206;color:#fbf0d2;border-color:#d9a54855}.f-era .brand{background:var(--gold);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:#0000}
 @media(max-width:760px){.stacks{grid-auto-columns:138px}}
 @media(min-width:761px) and (max-width:1100px) and (orientation:portrait){.hall1{height:min(58vh,58vw)}}
