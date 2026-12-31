@@ -8,7 +8,9 @@
     { "id": "x-ai/grok-4.3", "name": "Grok 4.3", "in": 1.25, "out": 2.5, "ceiling": { "in": 1.5, "out": 3 }, "on": true },
     { "id": "x-ai/grok-4.7", "name": "Grok 4.7", "in": 2, "out": 6, "ceiling": { "in": 2.5, "out": 7 }, "on": false },
     { "id": "google/gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash Lite", "in": 0.3, "out": 2.5, "ceiling": { "in": 0.4, "out": 3 }, "on": true },
-    { "id": "mistralai/mistral-large-4-0", "name": "Mistral Large 4", "in": 0.7, "out": 2.1, "ceiling": { "in": 0.9, "out": 2.6 }, "on": true }
+    { "id": "mistralai/mistral-large-4-0", "name": "Mistral Large 4", "in": 0.7, "out": 2.1, "ceiling": { "in": 0.9, "out": 2.6 }, "on": true },
+    { "id": "anthropic/claude-haiku-5.5", "name": "Claude Haiku 5.5", "in": 0.1, "out": 0.5, "ceiling": { "in": 0.12, "out": 0.6 }, "on": true },
+    { "id": "anthropic/claude-sonnet-5.6", "name": "Claude Sonnet 5.6", "in": 2, "out": 10, "ceiling": { "in": 2.3, "out": 11.5 }, "on": false }
   ],
   "draftWith": "deepseek/deepseek-v4.1-flash-1214",
   "thinking": "low",
