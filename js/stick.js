@@ -1,5 +1,6 @@
 /* The stickman. He lives on one see-through layer over the page, so he travels with you from page to page.
-   Three ways of moving: acting out a pose, dangling and flying as a rag doll, and falling to the ground. */
+   Ways of moving: acting out a pose, dangling and flying as a rag doll, turning in the air to land, and falling to the ground.
+   How each costume lands and plays is in js/stick-play.js. stickman.html is a page for trying it all out. */
 const STICK = (() => {
 const NS = 'http://www.w3.org/2000/svg', INK = '#1d1511', PI = Math.PI;
 const $ = (s, r = document) => r.querySelector(s), rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.random() * l.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -8,7 +9,7 @@ let on = true; try { on = localStorage.getItem('argent-stick') !== 'off'; } catc
 const EDGE = 2.6;   /* the cream outline round him, his visitors and their props: both sides together */
 const fat = m => m.replace(/stroke-width="([\d.]+)"/g, (_, w) => `stroke-width="${+w + EDGE}"`);
 const el = (tag, at = {}, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into?.append(e); return e; };
-const svg = el('svg', { id: 'stick', 'aria-hidden': 'true' }), sets = el('g', {}, svg), extras = el('g', {}, svg), lead = el('g', {}, svg), front = el('g', {}, svg);
+const svg = el('svg', { id: 'stick', 'aria-hidden': 'true' }), sets = el('g', {}, svg), extras = el('g', {}, svg), lead = el('g', {}, svg), front = el('g', {}, svg), talk = el('g', {}, svg);
 document.body.append(svg);
 let W = innerWidth, H = innerHeight;
 const unit = () => W < 620 ? 1.02 : 1.3, floor = () => H - 5;
@@ -46,7 +47,7 @@ class Fig {
   /* Where every joint should be for the pose, with the lowest part resting on the ground. */
   goal(pose = this.pose) {
     const q = pose, S = unit() * (this.size || 1) * q.grow, f = this.f, pts = {}, R = q.rot, at = (p, a, len) => [p[0] + sin(a) * len, p[1] + cos(a) * len];
-    const turn = a => R ? a - R : a, hip = [0, 0], neck = at(hip, turn(PI - q.lean), LEN.body), head = at(neck, turn(PI - q.lean - q.head), LEN.head + 3);
+    const turn = a => R ? a - R : a, hip = [0, 0], neck = at(hip, turn(PI - q.lean), LEN.body), head = at(neck, turn(PI - q.lean - q.head), LEN.head + 3 + (this.neckUp || 0));
     const elL = at(neck, turn(q.aL + q.lean * .3), LEN.arm), haL = at(elL, turn(q.fL), LEN.hand), elR = at(neck, turn(q.aR + q.lean * .3), LEN.arm), haR = at(elR, turn(q.fR), LEN.hand);
     const knL = at(hip, turn(q.tL), LEN.thigh), ftL = at(knL, turn(q.sL), LEN.shin), knR = at(hip, turn(q.tR), LEN.thigh), ftR = at(knR, turn(q.sR), LEN.shin);
     const all = { head, neck, hip, elL, haL, elR, haR, knL, ftL, knR, ftR }; let low = -1e9;
@@ -148,6 +149,7 @@ const CLIPS = {
   lecture: t => ({ aL: 1.9, fL: 2.6 + sin(t * 8) * .25, aR: .7, fR: 1.5, head: -.05 }),
   swim: t => ({ lean: 1.05, head: -.7, aL: sin(t * 7) * 2.4 + 1.5, fL: sin(t * 7) * 2.4 + 1.6, aR: -sin(t * 7) * 2.4 + 1.5, fR: -sin(t * 7) * 2.4 + 1.6, tL: -.2, sL: -.7, tR: .5, sR: -.2 }),
 };
+Object.assign(CLIPS, STICK_PLAY.clips);
 /* ---------- the layer's clock: tasks, extras, sparks ---------- */
 const CUT = {}, tasks = [], things = [], bits = [];
 let job = null, mouse = null, last = 0;
@@ -164,7 +166,7 @@ const word = s => `<text text-anchor="middle" font-family="Limelight,serif" font
 const star = '<path d="M0-9L2.6-2.8L9-2.4L4 1.8L5.6 8L0 4.4L-5.6 8L-4 1.8L-9-2.4L-2.6-2.8Z" fill="#f9d65c" stroke="#1d1511" stroke-width="1.5" stroke-linejoin="round"/>';
 
 /* ---------- the man himself ---------- */
-const man = new Fig(lead, 'usher'), hit = el('path', { class: 'hit', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, lead);
+const man = new Fig(lead, 'usher'), zone = el('circle', { class: 'zone', r: 0 }, lead), hit = el('path', { class: 'hit', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, lead);
 man.x = W * .8; man.mode = 'act'; let doll, hold, perch = null, lines = [], restT = 0, hurt = 0, air = 0, riseFrom, riseT = 0, trail = [], owed = 0;
 const BONES = [['head', 'neck', 16], ['neck', 'hip', 30], ['head', 'hip', 45], ['neck', 'elL', 14], ['elL', 'haL', 14], ['neck', 'elR', 14], ['elR', 'haR', 14], ['hip', 'knL', 17], ['knL', 'ftL', 17], ['hip', 'knR', 17], ['knR', 'ftR', 17]];
 const SHELF = '.card .poster,.film figure>.poster,.word .in>.poster,.way,.hall,.sign';
@@ -179,7 +181,7 @@ function flop(dt) {
     for (const n of JOINTS) {
       const p = doll[n], r = (n === 'head' ? 11 : 2.5) * S; if (hold?.n === n) continue;
       const vx = p.x - p.px, vy = p.y - p.py;
-      const land = y => { bang = Math.max(bang, vy * 180); p.y = y; p.py = y + vy * .34; p.px = p.x - vx * .72; };
+      const land = y => { bang = Math.max(bang, vy * 180); if (vy * 180 > 900 && !hold) doll.hard = true; p.y = y; p.py = y + vy * .34; p.px = p.x - vx * .72; };
       if (p.y > FL - r) land(FL - r);
       else if (!hold && vy > 0 && !/ha|el/.test(n)) for (const q of lines) if (p.py + r <= q.t + 1 && p.y + r > q.t && p.x > q.l - 4 && p.x < q.r + 4) { land(q.t - r); doll.on = q; break; }
       if (p.x < r) { bang = Math.max(bang, -vx * 180); p.x = r; p.px = r + vx * .55; } else if (p.x > W - r) { bang = Math.max(bang, vx * 180); p.x = W - r; p.px = W - r + vx * .55; }
@@ -190,7 +192,45 @@ function flop(dt) {
   const vx = (doll.neck.x - doll.neck.px) * 180, vy = (doll.neck.y - doll.neck.py) * 180, v = Math.hypot(vx, vy) + Math.hypot(doll.ftL.x - doll.ftL.px, doll.ftL.y - doll.ftL.py) * 60; man.sway = mix(man.sway, clamp(-vx * .05, -60, 60), .2);
   if (bang > 1000 && !hold && air > .1 && performance.now() - (doll.said || 0) > 420) { doll.said = performance.now(); hurt += bang / 1900; const at = doll.neck; spark(word(pick(['bonk', 'boing', 'oof', 'thud', 'splat'])), clamp(at.x, 60, W - 60), clamp(at.y - 40, 40, H - 60), { vy: -70, life: .8 }); for (let i = 0; i < 4; i++) spark(star, at.x, at.y, { vx: rnd(-160, 160), vy: rnd(-220, -60), g: 500, life: .8, spin: rnd(-400, 400) }); if (man.w.hat) popHat(); }
   man.mood = hold ? 'wow' : v > 420 ? 'scared' : hurt > .9 ? 'dizzy' : 'flat';
+  if (!hold && !doll.hard) { const a = ahead(); if (a) return level(a); }
   if (!hold) { restT = v < 60 ? restT + dt : 0; if (restT > .22 || air > 7) getUp(); }
+}
+/* ---------- landing: on his feet if he's slow enough, in his own way if he's quicker, in a heap if he's quicker still ---------- */
+let fl = null, eager = false;
+const pull = () => 2300 * (man.w.float || 1), slow = () => (man.w.float ? .985 : .998) ** 180;   /* the same as in flop */
+const drift = () => { let x = 0, y = 0; for (const n of JOINTS) { x += doll[n].x - doll[n].px; y += doll[n].y - doll[n].py; } return [x * 180 / 11, y * 180 / 11]; };
+/* If he's about to come down, where, how soon and how hard. */
+function ahead() {
+  const L = 34 * unit(), k = slow() ** (1 / 60); let [vx, vy] = drift(), { x, y } = doll.hip; if (y + L < floor() - 1400) return null;
+  for (let t = 0; t < .45; t += 1 / 60) {
+    vx *= k; vy = vy * k + pull() / 60; const ny = y + vy / 60; x = clamp(x + vx / 60, 12, W - 12);
+    const q = vy > 0 && lines.find(q => y + L <= q.t + 8 && ny + L > q.t && x > q.l + 4 && x < q.r - 4);
+    if (vy > 0 && (q || ny + L >= floor())) return { t, q, vx, v: Math.hypot(vy, vx * .35) }; y = ny;
+  }
+  return null;
+}
+const wrap = a => Math.atan2(sin(a), cos(a));
+/* Reads his pose off the rag doll, so he can carry on from it. */
+function posed() {
+  const P = man.p, ang = (a, b) => Math.atan2((P[b][0] - P[a][0]) * man.f, P[b][1] - P[a][1]), rot = wrap(PI - ang('hip', 'neck')), l = (a, b) => wrap(ang(a, b) + rot);
+  return { ...REST, rot, head: clamp(wrap(PI - rot - ang('neck', 'head')), -.8, .8), aL: l('neck', 'elL'), fL: l('elL', 'haL'), aR: l('neck', 'elR'), fR: l('elR', 'haR'), tL: l('hip', 'knL'), sL: l('knL', 'ftL'), tR: l('hip', 'knR'), sR: l('knR', 'ftR') };
+}
+function level(a) {
+  const own = STICK_PLAY.falls[man.outfit] || { feet: 1100, most: 1850, how: 'roll', fly: 'dive' }, how = still.matches || a.v < own.feet ? 'feet' : a.v < own.most ? own.how : '';
+  if (!how) { doll.hard = true; return; }
+  const [vx, vy] = drift(); if (Math.abs(vx) > 50) man.f = Math.sign(vx); man.pose = posed(); const fly = how === 'feet' || a.q ? 'brace' : own.fly, r0 = man.pose.rot, near = r => [r - 2 * PI, r, r + 2 * PI].reduce((p, q) => Math.abs(q - r0) < Math.abs(p - r0) ? q : p);
+  const left = Math.max(.1, a.t), r1 = fly === 'dive' ? near(1.9) : fly === 'tuck' ? (left > .22 ? 2 * PI : near(0)) : fly === 'bum' ? near(-.35) : fly === 'back' ? near(-PI / 2) : near(0);
+  fl = { x: doll.hip.x, y: doll.hip.y, vx, vy, q: a.q, how, v: a.v, left, t: 0, r0, r1 }; man.turn = r0; man.clip = ''; man.play(fly === 'back' ? 'stiff' : fly); man.pose.rot = r0; man.mode = 'flight'; man.mood = how === 'feet' ? 'flat' : 'wow'; glide(0);
+}
+function glide(dt) {
+  const k = slow() ** dt; fl.t += dt; fl.vx *= k; fl.vy = fl.vy * k + pull() * dt; fl.x += fl.vx * dt; fl.y += fl.vy * dt; if (fl.x < 12 || fl.x > W - 12) { fl.x = clamp(fl.x, 12, W - 12); fl.vx *= -.45; }
+  const u = clamp(fl.t / (fl.left * .92), 0, 1); man.turn = mix(fl.r0, fl.r1, u * (2 - u)); man.act(dt); if (still.matches) man.turn = 0;
+  man.x = fl.x; const g = man.goal(); man.y += fl.y - g.hip[1]; man.set(man.goal()); man.sway = mix(man.sway, clamp(-fl.vx * .05, -60, 60), .2);
+  const r = fl.q?.e.isConnected && fl.q.e.getBoundingClientRect(), y = r ? r.top + 2 : floor(); if (man.y >= y && fl.vy >= 0) touch(r, y);
+}
+function touch(r, y) {
+  const f = fl; fl = null; api.last = f; man.mode = 'act'; hurt = 0; owed = 0; man.y = y; perch = r ? { e: f.q.e, dx: man.x - r.left, l: r.left, r: r.right } : null;
+  direct(async c => { Object.assign(c, { v: f.v, vx: f.vx, r: man.turn }); if (still.matches) return; await STICK_PLAY.land[f.how](c); if (eager) { eager = false; setTimeout(poke, 60); } });
 }
 let hatT = -1; const popHat = () => { if (hatT < 0) hatT = 0; };
 function getUp() {
@@ -202,14 +242,14 @@ function getUp() {
 function drop() { perch = null; man.mode = 'fall'; man.vy = 0; man.play('fall'); man.mood = 'wow'; cut(); }
 function mind(dt, now) {
   if (perch) { const r = perch.e.isConnected ? perch.e.getBoundingClientRect() : null; if (!r || r.top < 64 || r.top > H - 30 || !r.width) drop(); else { perch.l = r.left; perch.r = r.right; man.y = r.top + 2; if (man.mode === 'rise' || !man.goalX) man.x = r.left + clamp(perch.dx, 6, r.width - 6); } }
-  else if (man.mode !== 'fall' && !man.hung) man.y = floor();
-  if (man.mode === 'doll') return flop(dt);
-  if (man.mode === 'fall') { man.vy += 2100 * (man.w.float || 1) * dt; man.y += man.vy * dt; man.act(dt); if (man.y >= floor()) { man.y = floor(); man.mode = 'act'; man.play('idle'); man.mood = 'happy'; puff(man.x, man.y, 5, 16); wake(.6); } return; }
+  else if (man.mode !== 'fall' && man.mode !== 'flight' && !man.hung) man.y = floor();
+  if (man.mode === 'doll') return flop(dt); if (man.mode === 'flight') return glide(dt);
+  if (man.mode === 'fall') { man.vy += 2100 * (man.w.float || 1) * dt; man.y += man.vy * dt; man.act(dt); if (man.y >= floor()) { fl = { how: 'feet', v: man.vy, vx: 0 }; man.turn = 0; touch(null, floor()); } return; }
   if (man.mode === 'rise') {
     riseT += dt; const wait = hurt > .9 ? 1.5 : .25, u = clamp((riseT - wait) / .55, 0, 1), e = u * u * (3 - 2 * u), to = man.goal();
     if (riseT < wait) { man.mood = hurt > .9 ? 'dizzy' : 'flat'; if (hurt > .9 && Math.random() < dt * 7) spark(star, man.p.head[0] + rnd(-20, 20), man.p.head[1] - 14, { vy: -30, life: .7, spin: 200 }); }
     for (const n of JOINTS) man.p[n] = [mix(riseFrom[n][0], to[n][0], e), mix(riseFrom[n][1], to[n][1], e)];
-    man.t += dt; if (u === 1) { const was = hurt; hurt = 0; man.mode = 'act'; man.mood = 'happy'; wake(was > 1.6 ? .1 : rnd(.6, 1.4), was > 1.6 ? 'huff' : ''); } return;
+    man.t += dt; if (u === 1) { const was = hurt; hurt = 0; eager = false; man.mode = 'act'; man.mood = 'happy'; wake(was > 1.6 ? .1 : rnd(.6, 1.4), was > 1.6 ? 'huff' : ''); } return;
   }
   if (man.goalX) {
     const g = man.goalX, d = g.x - man.x, st = Math.min(Math.abs(d), g.v * unit() * dt); man.x += Math.sign(d) * st; man.stride += st / unit() / (g.gait === 'run' || g.gait === 'panic' ? 19 : 13); if (!g.back) man.f = Math.sign(d) || man.f; else man.f = -Math.sign(d) || man.f;
@@ -219,32 +259,57 @@ function mind(dt, now) {
   man.act(dt);
 }
 function frame(now) {
-  requestAnimationFrame(frame); if (on && !document.hidden && !api.frozen) tick(Math.min(.04, (now - last) / 1000 || .016), now); last = now;
+  requestAnimationFrame(frame); if (on && !document.hidden && !api.frozen) tick(Math.min(.04, (now - last) / 1000 || .016) * api.rate, now); last = now;
 }
 function tick(dt, now) {
   for (let i = tasks.length; i--;) { const t = tasks[i]; if (t.j.dead) { tasks.splice(i, 1); t.no(CUT); continue; } t.t += dt * 1000; const u = t.ms ? clamp(t.t / t.ms, 0, 1) : 1; t.step?.(u, dt); if (u === 1) { tasks.splice(i, 1); t.ok(); } }
   if (hatT >= 0) { hatT += dt; man.hatUp = Math.max(0, sin(clamp(hatT / .9, 0, 1) * PI) * 58); if (hatT > .9) { hatT = -1; man.hatUp = 0; } }
   mind(dt, now); man.lookAt = man.eyes || (mouse && now - mouse.t < 4000 ? mouse.p : null); man.draw(now);
-  const S = man.S, P = man.p, j = l => 'M' + l.map(k => P[k].map(v => v.toFixed(0)).join(' ')).join('L'); hit.setAttribute('d', j(['haL', 'elL', 'neck', 'elR', 'haR']) + j(['ftL', 'knL', 'hip', 'knR', 'ftR']) + j(['head', 'hip'])); hit.setAttribute('stroke-width', 26 * S);
+  const S = man.S, P = man.p, j = l => 'M' + l.map(k => P[k].map(v => v.toFixed(0)).join(' ')).join('L'); hit.setAttribute('d', j(['haL', 'elL', 'neck', 'elR', 'haR']) + j(['ftL', 'knL', 'hip', 'knR', 'ftR']) + j(['head', 'hip']) + (man.mode === 'act' ? `M${(P.ftL[0] - 10).toFixed(0)} ${P.ftL[1].toFixed(0)}H${(P.ftR[0] + 10).toFixed(0)}` : '')); hit.setAttribute('stroke-width', 26 * S);
+  const open = listening() && now - job.last < 3500 ? job.reach * S : 0; if (open !== zone.was) { zone.was = open; zone.setAttribute('r', open); zone.style.display = open ? '' : 'none'; } if (open) { zone.setAttribute('cx', P.hip[0].toFixed(0)); zone.setAttribute('cy', (P.hip[1] - 12 * S).toFixed(0)); }
+  if (bub) { bub.t += dt; const w = bub.w, a = bub.who.p ? bub.who.p.head : [bub.who.x, bub.who.y - 20], x = clamp(a[0], w / 2 + 8, (document.documentElement.clientWidth || W) - w / 2 - 8), y = clamp(a[1] - 40 * S - (bub.who.w?.hat ? 8 : 0), 96, H - 84 * S); bub.g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); bub.tail.setAttribute('transform', `translate(${clamp(a[0] - x, -w / 2 + 16, w / 2 - 16).toFixed(1)} 0)`); bub.g.setAttribute('opacity', clamp(Math.min(bub.t * 9, (bub.life - bub.t) * 5), 0, 1).toFixed(2)); if (bub.t > bub.life) hush(); }
   for (const a of cast) { a.act(dt); a.draw(now); }
-  for (let i = things.length; i--;) { const t = things[i]; if (t.dead) { t.a -= dt * 4; if (t.a <= 0) { t.g.remove(); things.splice(i, 1); continue; } } t.draw(); }
+  for (let i = things.length; i--;) { const t = things[i]; if (t.dead) { t.a -= dt * 4; if (t.a <= 0) { t.g.remove(); things.splice(i, 1); continue; } } else if (t.vx) { t.x += t.vx * dt; if (t.x < -140 || t.x > W + 140) t.dead = true; } t.draw(); }
   for (let i = bits.length; i--;) { const b = bits[i]; b.t += dt; if (b.t > b.life) { b.e.remove(); bits.splice(i, 1); continue; } b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; const u = b.t / b.life; if (!b.svg) { b.vx *= .94; b.vy *= .94; } b.e.setAttribute('transform', `translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${((b.spin || 0) * b.t).toFixed(0)}) scale(${(b.size * (b.svg ? 1 : 1 + u * 1.2)).toFixed(2)})`); b.e.setAttribute('opacity', (u > .6 ? (1 - u) / .4 : 1).toFixed(2)); }
 }
+/* what he says, in a bubble that follows him */
+let bub = null; const hush = () => { bub?.g.remove(); bub = null; };
+function note(s, ms = 2000, who = man) {
+  hush(); const g = el('g', { class: 'bub', opacity: 0 }, talk), box = el('rect', { rx: 11, fill: '#fff8e6', stroke: INK, 'stroke-width': 1.8 }, g), tail = el('path', { d: 'M-7-1L0 10L7-1', fill: '#fff8e6', stroke: INK, 'stroke-width': 1.8 }, g), t = el('text', { 'text-anchor': 'middle', y: -11, 'font-family': 'Jost,sans-serif', 'font-size': 17, 'font-weight': 600, fill: INK }, g);
+  t.textContent = s; const w = (t.getComputedTextLength?.() || s.length * 8.4) + 26; for (const [k, v] of [['x', -w / 2], ['y', -32], ['width', w], ['height', 32]]) box.setAttribute(k, v); bub = { g, tail, who, w, t: 0, life: ms / 1000 };
+}
+
+/* ---------- taps ----------
+   While he's playing, a click or a touch near him, or on an empty part of the page, is part of the game. Links and buttons always come first. */
+const BUSY = 'a,button,input,select,textarea,label,summary,dialog,iframe,video,canvas,[role=button],[contenteditable],.bar,#hotel .foyer,#details,#step,.atlas,.manor,.chart,.safe,.train,.dial';
+const listening = () => !!job?.game && !job.dead, empty = t => t instanceof Element && !svg.contains(t) && !t.closest(BUSY);
+let press = null, used = 0;
+function tap(x, y, him) {
+  const now = performance.now(), t = { x, y, him, t: now }; let best = 1e9; if (him) for (const n of JOINTS) { const d = Math.hypot(man.p[n][0] - x, man.p[n][1] - y); if (d < best) { best = d; t.at = n; } }
+  mouse = { p: [x, y], t: now }; if (!listening()) return poke(t); job.last = now; job.taps.push(t); if (job.taps.length > 6) job.taps.shift(); job.ear?.();
+}
+const wanted = e => e.target === zone || empty(e.target) && (listening() || on && man.mode === 'act' && !perch && !still.matches && STICK_PLAY.near.includes(man.outfit) && Math.abs(e.clientX - man.x) < 62 * unit() && e.clientY > floor() - 40 * unit());
+addEventListener('pointerdown', e => { press = null; if (!e.isPrimary || e.button || !wanted(e)) return; if (e.pointerType === 'mouse') { used = performance.now(); tap(e.clientX, e.clientY); } else press = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+addEventListener('pointerup', e => { const p = press; press = null; if (p && p.id === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 14 && performance.now() - p.t < 700) tap(p.x, p.y); }, true);
+addEventListener('pointercancel', () => { press = null; }, true);
+addEventListener('mousedown', e => { if (performance.now() - used < 80) e.preventDefault(); }, true);   /* quick clicks shouldn't select the words underneath */
+addEventListener('keydown', e => { if (e.key === 'Escape' && listening()) { cut(); man.play('idle'); man.mood = 'happy'; wake(); } });
+
 /* ---------- picking him up ---------- */
 hit.addEventListener('pointerdown', e => {
-  if (e.button) return; e.preventDefault(); hit.setPointerCapture(e.pointerId); cut(); let best = 1e9, n = 'neck';
+  if (e.button) return; e.preventDefault(); try { hit.setPointerCapture(e.pointerId); } catch {} if (!listening()) cut(); eager = false; let best = 1e9, n = 'neck';
   for (const k of JOINTS) { const d = Math.hypot(man.p[k][0] - e.clientX, man.p[k][1] - e.clientY); if (d < best) { best = d; n = k; } }
-  hold = { n, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), id: e.pointerId, far: 0 }; hurt = 0;
+  hold = { n, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), id: e.pointerId, far: 0, slack: e.pointerType === 'mouse' ? 7 : 12 }; hurt = 0;
 });
 hit.addEventListener('pointermove', e => {
   if (!hold) return; hold.far = Math.max(hold.far, Math.hypot(e.clientX - hold.x0, e.clientY - hold.y0));
-  if (hold.far > 7 && man.mode !== 'doll') { const h = hold; hold = null; limp(); hold = h; svg.classList.add('held'); }
+  if (hold.far > hold.slack && man.mode !== 'doll') { const h = hold; hold = null; cut(); limp(); hold = h; svg.classList.add('held'); }
   hold.x = e.clientX; hold.y = e.clientY; trail.push([e.clientX, e.clientY, performance.now()]); if (trail.length > 6) trail.shift();
 });
 const letGo = e => {
   if (!hold) return; const h = hold; hold = null; svg.classList.remove('held');
   if (man.mode === 'doll') { const now = performance.now(), t = trail.find(p => now - p[2] < 90), dt = t ? Math.max(16, now - t[2]) / 1000 : 1, vx = t ? clamp((h.x - t[0]) / dt, -2600, 2600) : 0, vy = t ? clamp((h.y - t[1]) / dt, -2600, 2600) : 0; for (const n of JOINTS) { const p = doll[n], w = n === h.n ? 1 : .82; p.px = p.x - vx * w / 180; p.py = p.y - vy * w / 180; } shelves(); air = 0; restT = 0; }
-  else if (e.type === 'pointerup') poke(); else wake(1);
+  else if (e.type === 'pointerup') tap(h.x0, h.y0, true); else if (!job) wake(1);
   trail = [];
 };
 hit.addEventListener('pointerup', letGo); hit.addEventListener('pointercancel', letGo);
@@ -255,9 +320,10 @@ let scrolls; addEventListener('scroll', () => { if (man.mode === 'doll' && !scro
 
 /* ---------- directing ---------- */
 const cast = [];
-function cut() { if (job) { job.dead = true; job.clean(); job = null; } man.goalX = null; man.eyes = null; man.hung = false; man.g.style.display = ''; man.alpha = 1; man.size = 1; }
-function direct(script, then = true) {
-  cut(); const j = job = { dead: false, made: [], clean() { for (const t of j.made) t.gone(); j.made = []; } };
+const reset = () => { man.goalX = null; man.eyes = null; man.hung = false; man.g.style.display = ''; man.alpha = 1; man.size = 1; man.snap = 0; man.neckUp = 0; man.jig = 1; };
+function cut() { if (job) { job.dead = true; job.clean(); job = null; } hush(); reset(); }
+function direct(script, then = true, game = false) {
+  cut(); const j = job = { dead: false, made: [], game, taps: [], reach: 78, last: performance.now(), clean() { for (const t of j.made) t.gone(); j.made = []; } };
   const c = {
     man, W, H, floor: man.y, perch: () => perch, S: unit(),
     wait: ms => run(j, ms), tick: (ms, f) => run(j, ms, f),
@@ -267,21 +333,35 @@ function direct(script, then = true) {
     ease: (t, to, ms, kind = 'io') => { const from = {}; for (const k in to) from[k] = t[k]; return run(j, ms, u => { const e = kind === 'in' ? u * u : kind === 'out' ? 1 - (1 - u) ** 2 : kind === 'line' ? u : u * u * (3 - 2 * u); for (const k in to) t[k] = mix(from[k], to[k], e); }); },
     friend: (outfit, x) => { const f = new Fig(extras, outfit); f.x = x; f.y = c.floor; cast.push(f); j.made.push({ gone() { puff(f.x, f.y - 40 * unit(), 6, 22); f.gone(); cast.splice(cast.indexOf(f), 1); } }); return f; },
     stroll: (f, x, v = 78, gait = 'walk') => { f.play(gait); f.f = Math.sign(x - f.x) || 1; const from = f.x, ms = Math.abs(x - from) / v / unit() * 1000; return run(j, ms, u => { f.x = mix(from, x, u); f.stride += v * unit() * .016 / 13 / unit(); }).then(() => f.play('idle')); },
-    leave: f => { const i = j.made.findIndex(m => m === f); if (f.gone) f.gone(); }, spark, puff, star, word, above: () => man.p.head[1] - 26 * unit(), popHat, limp: (vx, vy) => { limp(vx, vy); j.dead = true; j.clean(); job = null; throw CUT; }, other: () => man.x < W / 2 ? 1 : -1, room: () => here,
+    until: (f, max = 2e4) => calm(new Promise((ok, no) => { const t = { j, t: 0, ms: max, step: (u, dt) => { if (u < 1 && f(dt)) t.ms = t.t; }, ok, no }; tasks.push(t); })),
+    /* the visitor's next click or touch, or null if none comes in time */
+    tap: ms => { while (j.taps.length && performance.now() - j.taps[0].t > 500) j.taps.shift(); if (j.taps.length) return run(j, 1).then(() => j.taps.shift() || null); return calm(new Promise((ok, no) => { const t = { j, t: 0, ms, ok: () => { j.ear = null; ok(j.taps.shift() || null); }, no }; j.ear = () => { t.ms = Math.max(1, t.t); }; tasks.push(t); })); },
+    taps: () => j.taps.splice(0), reach: r => { j.reach = r; }, pointer: () => mouse ? { x: mouse.p[0], y: mouse.p[1], ago: performance.now() - mouse.t } : { x: W / 2, y: H * .4, ago: 1e9 },
+    loose: (t, vx) => { j.made.splice(j.made.indexOf(t), 1); t.vx = vx; },   /* runs off by itself, even once the act is over */
+    note, deal: (name, l) => l.includes(api.force) ? api.force : draw1(name, l), dress: name => { if (!j.was) { const was = j.was = man.outfit; j.made.push({ gone() { if (man.outfit !== was) man.wear(was); } }); } man.wear(name); },
+    hurl: (n, a, b, ms = 500, h = 60, spin = 360, keep) => { const t = c.ahead(n, a[0], a[1]); return run(j, ms, u => { const q = typeof b === 'function' ? b() : b; t.x = mix(a[0], q[0], u); t.y = mix(a[1], q[1], u) - 4 * h * u * (1 - u); t.r = spin * u; }).then(() => { if (!keep) t.gone(); return t; }); },
+    leave: f => { const i = j.made.findIndex(m => m === f); if (f.gone) f.gone(); }, spark, puff, star, word, above: () => man.p.head[1] - 26 * unit(), popHat, limp: (vx, vy, dy = 0) => { reset(); if (dy) for (const n of JOINTS) man.p[n][1] += dy; hush(); limp(vx, vy); j.dead = true; j.clean(); job = null; throw CUT; }, other: () => man.x < W / 2 ? 1 : -1, room: () => here,
   };
-  script(c).then(() => 1, e => { if (e !== CUT) console.error(e); return 0; }).then(done => { if (j !== job) return; j.clean(); job = null; man.play('idle'); man.mood = 'happy'; man.eyes = null; if (then && done) wake(); });
+  script(c).then(() => 1, e => { if (e !== CUT) console.error(e); return 0; }).then(done => { if (j !== job) return; j.clean(); job = null; reset(); man.play('idle'); man.mood = 'happy'; if (then && done) wake(); });
 }
-let nextT, lastShow = 0, here = 'home', turn = 0; const bag = {};
+let nextT, asked = 0, lastShow = 0, here = 'home', turn = 0; const bag = {};
 const draw1 = (name, l) => { let b = bag[name]; if (!b?.length) b = bag[name] = [...l].sort(() => Math.random() - .5); return b.pop(); };
 function wake(s = rnd(2.2, 5.5), mode = '') { clearTimeout(nextT); if (still.matches || !on) return; nextT = setTimeout(() => { if (document.hidden || man.mode !== 'act' || job || hold) return wake(1.5); perform(mode); }, s * 1000); }
 function perform(mode) {
   const acts = STICK_ACTS, now = performance.now();
   if (mode === 'huff') return direct(acts.huff);
   if (perch) return direct(Math.random() < .3 ? acts.jumpDown : pick(acts.shelf));
+  if (asked < 2 && STICK_PLAY.play[man.outfit] && Math.random() < .4) { asked++; return direct(async c => { note(STICK_PLAY.invite[man.outfit] || 'Tap me.', 2600); await c.play('wave', 2200, 'glad'); }); }   /* says once or twice a visit that there's a game */
   if (mode === 'show' || now - lastShow > 38000 && Math.random() < .5) { lastShow = now; const l = [...(acts.rooms[here] || []), ...(Math.random() < .4 || !acts.rooms[here] ? acts.anywhere : [])]; return direct(draw1('show-' + here, l)); }
   direct(Math.random() < .34 ? acts.costume : draw1('solo', acts.solo));
 }
-function poke() { man.mood = 'glad'; direct(draw1('poke', STICK_ACTS.poke)); }
+/* Someone touched him: each costume has its own game. On a shelf he hops down first. */
+function poke(t) {
+  if (!on || man.mode !== 'act') return; man.mood = 'glad'; if (still.matches) { note('Hello', 1600); return; }
+  t ||= { x: man.x, y: man.p.hip[1], him: true, at: 'hip', t: performance.now() }; const p = STICK_PLAY.play[man.outfit];
+  if (perch) return direct(async c => { asked = 9; eager = !!p; note('Coming down', 900); await STICK_ACTS.jumpDown(c); });
+  asked = 9; direct(p ? c => p(c, t) : draw1('poke', STICK_ACTS.poke), true, !!p);
+}
 
 /* ---------- a new page, a new outfit ---------- */
 function page(at, room) {
@@ -291,10 +371,10 @@ function page(at, room) {
   if (first || still.matches) { man.wear(next); if (first && !still.matches) direct(STICK_ACTS.enter); return; }
   if (man.mode !== 'act') { puff(man.p.neck[0], man.p.neck[1]); man.wear(next); return; }
   direct(async c => { c.play('spin', 0, 'glad'); let k = 0; await c.tick(230, () => { if (++k % 3 === 0) man.f *= -1; }); puff(man.x, man.p.neck[1] + 10); man.wear(next); await c.tick(260, () => { if (++k % 3 === 0) man.f *= -1; }); await c.play('idle', 350); }, false);
-  clearTimeout(nextT); wake(turn % 2 ? rnd(1.6, 3) : rnd(2.4, 4), turn % 2 ? 'show' : 'costume');
+  eager = false; clearTimeout(nextT); wake(turn % 2 ? rnd(1.6, 3) : rnd(2.4, 4), turn % 2 ? 'show' : 'costume');
 }
 function power(v) { on = v; try { localStorage.setItem('argent-stick', v ? 'on' : 'off'); } catch {} cut(); svg.style.display = v ? '' : 'none'; if (v) { man.mode = 'act'; man.x = W * .7; perch = null; man.wear(pick(RAIL[here] || RAIL.home)); puff(man.x, floor() - 40); man.play(still.matches ? 'idle' : 'wave'); man.mood = 'glad'; wake(2); } else clearTimeout(nextT); }
 svg.style.display = on ? '' : 'none'; requestAnimationFrame(frame);
-const api = { frozen: false, tick, page, power, get on() { return on; }, man, direct, cut, limp, get perch() { return perch; }, get job() { return job; }, things, cast, wake, stop: () => clearTimeout(nextT) };
+const api = { frozen: false, rate: 1, tick, page, power, poke, tap, note, force: null, last: null, throwTo: (x, y, vx, vy) => { cut(); hold = null; const dx = x - man.p.hip[0], dy = y - man.p.hip[1]; for (const n of JOINTS) { man.p[n][0] += dx; man.p[n][1] += dy; } limp(vx, vy); }, get on() { return on; }, man, direct, cut, limp, get perch() { return perch; }, get job() { return job; }, things, cast, wake, stop: () => clearTimeout(nextT) };
 return api;
 })();

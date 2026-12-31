@@ -13,6 +13,7 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` through an
 - Between pages a circle closes and opens (`js/iris.js`). It starts closing at the press, not the click, and opens again if the press turns into a drag or a scroll.
 - Each film page links to that film on IMDb and Rotten Tomatoes (`js/elsewhere.js`). They are links only: no scores or logos are shown.
 - A film's details show above or below its poster, never over the films either side (`js/details.js`, `css/details.css`) when the mouse rests on it, when the keyboard reaches it, or on the first touch. The second touch opens the film. It finds posters by their `#film-` links, so new pages need nothing extra, and it loads nothing.
+- The stickman lands by how fast he falls: on his feet, then in a way of his own for each costume, then in a heap. Touch him and each of his 37 costumes has a game (`js/stick-play.js`). Links and buttons always come before the game. `stickman.html` is a page for trying every costume, landing and game, and it checks them all. It isn't in the menu.
 - The wishlist (`js/wishlist.js`, `css/wishlist.css`) is for films to see some day. Lists are saved in the visitor's own browser under `argent-wishlists`, and nothing is sent anywhere. Any new film card should be wrapped in `WISH.pin(film, html)` so it gets its heart.
 
 ## Hosting
