@@ -43,7 +43,7 @@ const IRIS = (() => {
   function way(e) {
     if (!e.isPrimary || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return null;
     const a = e.target.closest?.(LINKS); if (!a || a.disabled || a.dataset.step) return null;   /* the lift has its own way out */
-    if (a.matches('canvas')) return typeof HOTEL !== 'undefined' && HOTEL.film(e) ? a : null;   /* the posters on the lobby's walls */
+    if (a.matches('canvas')) return typeof HOTEL !== 'undefined' && HOTEL.film?.(e) ? a : null;   /* the posters on the lobby's walls */
     if (a.href && (decodeURIComponent(a.getAttribute('href').slice(1)) || 'home') === here()) return null;
     return self.DETAILS?.first(a, e.pointerType) ? null : a;   /* the first touch on a film only tells you about it */
   }
