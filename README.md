@@ -10,6 +10,7 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` through an
 - 44 films show their original poster, which Wikimedia Commons lists as public domain. Each film's page links to its source. The rest are drawn by the site around a picture from the film's trailer.
 - Trailers and their pictures come from YouTube each time. None are stored here.
 - Each film page links to that film on IMDb and Rotten Tomatoes (`js/elsewhere.js`). They are links only: no scores or logos are shown.
+- The wishlist (`js/wishlist.js`, `css/wishlist.css`) is for films to see some day; My evening plans tonight. Lists are saved in the visitor's own browser under `argent-wishlists`, and nothing is sent anywhere. Any new film card should be wrapped in `WISH.pin(film, html)` so it gets its heart.
 
 ## Hosting
 
