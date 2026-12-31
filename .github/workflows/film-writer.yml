@@ -1,63 +1,42 @@
-# Drafts film entries through OpenRouter. Started by hand only, and it never changes the site.
-# The key lives in this project's Actions secrets as OPENROUTER_API_KEY. See writer/README.md.
-name: Film writer
+name: Film writer test
 on:
   push:
     branches: [film-writer]
-  workflow_dispatch:
-    inputs:
-      job:
-        description: What to do
-        type: choice
-        default: Compare the models (spends credit)
-        options:
-          - Compare the models (spends credit)
-          - Draft films (spends credit)
-          - Practice run (free, made-up answers)
-          - Check the facts it reads (free)
-      films:
-        description: "Films, split by semicolons. Drafts need this, like: The Dish (2000). Leave empty to compare on the usual ten"
-        type: string
-        required: false
-      models:
-        description: "Models, by name, split by commas. Leave empty for the usual ones"
-        type: string
-        required: false
-      max:
-        description: Stop once this many US dollars are spent
-        type: string
-        default: "1"
 permissions:
   contents: read
-concurrency:
-  group: film-writer
 jobs:
-  write:
+  facts0:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Test the script (free)
-        run: node --test writer/test.mjs
-      - name: Run
-        env:
-          OPENROUTER_API_KEY: ${{ contains(inputs.job, 'spends credit') && secrets.OPENROUTER_API_KEY || '' }}
-          JOB: ${{ inputs.job }}
-          FILMS: ${{ inputs.films }}
-          MODELS: ${{ inputs.models }}
-          MAX: ${{ inputs.max }}
-        run: |
-          node writer/write.mjs facts --out=out/facts
-          node writer/write.mjs compare --practice --out=out/compare
-          node writer/write.mjs draft --practice --out=out/draft "The Dish (2000)" "The Hustler" "Casablanca" "Dracula" "https://en.wikipedia.org/wiki/Picnic_(1955_film)"
-          cat out/draft/drafts.md
-      - name: Keep the results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: film-writer-results
-          path: out
-          if-no-files-found: ignore
-          retention-days: 90
+      - run: node --test writer/test.mjs
+      - run: node writer/write.mjs facts --out=out "--films=double-indemnity;the-third-man;touch-of-evil;mulholland-drive;drive;the-philadelphia-story;roman-holiday;amelie;the-shop-around-the-corner;42nd-street;the-red-shoes;west-side-story;la-la-land;the-blues-brothers;frankenstein;psycho;suspiria;the-babadook;king-kong;shane;rio-bravo;mccabe-and-mrs-miller;true-grit;the-day-the-earth-stood-still;2001-a-space-odyssey;close-encounters;arrival;everything-everywhere;seven-samurai;the-great-escape;crouching-tiger;casablanca;rear-window;les-diaboliques;charade;knives-out;jaws;a-matter-of-life-and-death;my-neighbor-totoro;edward-scissorhands;toy-story;city-lights;letter-from-an-unknown-woman;brokeback-mountain;portrait-of-a-lady-on-fire;cinema-paradiso;the-general;kind-hearts-and-coronets;dr-strangelove;airplane;the-castle;muriels-wedding;the-asphalt-jungle;bonnie-and-clyde;the-sting;heat;inception"
+  facts1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test writer/test.mjs
+      - run: node writer/write.mjs facts --out=out "--films=the-big-sleep;sunset-boulevard;chinatown;laura;it-happened-one-night;his-girl-friday;the-apartment;moonstruck;crazy-rich-asians;top-hat;singin-in-the-rain;cabaret;sing-street;lagaan;bride-of-frankenstein;the-innocents;alien;get-out;stagecoach;johnny-guitar;the-good-the-bad-and-the-ugly;butch-cassidy;the-power-of-the-dog;forbidden-planet;solaris;blade-runner;wall-e;robin-hood;ben-hur;raiders;fury-road;the-39-steps;vertigo;the-wages-of-fear;the-conversation;the-handmaiden;beauty-and-the-beast;pinocchio;spirited-away;paddington-2;song-of-the-sea;now-voyager;all-that-heaven-allows;moonlight;past-lives;rebecca;modern-times;some-like-it-hot;young-frankenstein;groundhog-day;what-we-do-in-the-shadows;the-public-enemy;rififi;the-italian-job;goodfellas;oceans-eleven;parasite"
+  facts2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test writer/test.mjs
+      - run: node writer/write.mjs facts --out=out "--films=out-of-the-past;in-a-lonely-place;la-confidential;the-maltese-falcon;bringing-up-baby;the-lady-eve;when-harry-met-sally;trouble-in-paradise;palm-springs;the-wizard-of-oz;the-umbrellas-of-cherbourg;moulin-rouge;mary-poppins;nosferatu;cat-people;rosemarys-baby;the-shining;let-the-right-one-in;high-noon;the-searchers;once-upon-a-time-in-the-west;unforgiven;metropolis;body-snatchers;star-wars;the-matrix;eternal-sunshine;the-african-queen;lawrence-of-arabia;master-and-commander;rrr;the-lady-vanishes;north-by-northwest;m;hanging-rock;memento;the-thief-of-bagdad;the-princess-bride;pans-labyrinth;the-iron-giant;its-a-wonderful-life;brief-encounter;in-the-mood-for-love;titanic;tokyo-story;safety-last;duck-soup;playtime;holy-grail;the-grand-budapest-hotel;priscilla;white-heat;the-killing;the-godfather;pulp-fiction;city-of-god"
+  practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test writer/test.mjs
+      - run: node writer/write.mjs compare --practice --out=out && cat out/compare.md
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test writer/test.mjs
+      - run: node writer/write.mjs draft --practice --out=out "The Dish (2000)" "The Hustler" "Casablanca" "Dracula" "Dracula (1931)" "https://en.wikipedia.org/wiki/Picnic_(1955_film)" && cat out/drafts.md

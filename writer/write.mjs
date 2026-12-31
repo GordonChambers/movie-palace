@@ -36,12 +36,13 @@ function chooseModels(asked) {
     return hit[0];
   });
 }
-// The practice run's stand-in: the site's own entry with one slip on the first go, and made-up token counts.
+// The practice run's stand-in: the site's own entry. Its costs are a guess: the real size of the question at four letters a token,
+// and 1,700 tokens back, of which 1,000 are thinking.
 function standIn(id) {
   return async (model, messages) => {
     const base = site.FILM[id] ? W.entryOf(site, id) : W.entryOf(site, 'the-castle');
-    if (messages.length === 2 && model.id.length % 2) base.moods = ['made-up-mood'];
-    return { text: JSON.stringify(base), ended: 'stop', used: { in: 6500, out: 900, thought: 300, seconds: 0, provider: 'practice', cost: (6500 * model.in + 900 * model.out) / 1e6 } };
+    const size = Math.round((messages.reduce((n, m) => n + m.content.length, 0) + JSON.stringify(W.shape(site)).length) / 4);
+    return { text: JSON.stringify(base), ended: 'stop', used: { in: size, out: 1700, thought: 1000, seconds: 0, provider: 'practice', cost: (size * model.in + 1700 * model.out) / 1e6 } };
   };
 }
 const options = purse => ({ key, purse, thinking: settings.thinking, schema: W.shape(site) });
@@ -103,12 +104,12 @@ async function compare() {
   save('results.json', JSON.stringify(about, null, 1));
   const text = compareText(about, models);
   save('compare.md', text); save('compare.html', comparePage(about, models)); summary(text);
-  console.log(`\n${o.practice ? 'Practice only: the figures are made up.' : `Spent ${usd(purse.spent)} of credit.`} Results are in ${folder}`);
+  console.log(`\n${o.practice ? 'Practice only: the costs are a guess.' : `Spent ${usd(purse.spent)} of credit.`} Results are in ${folder}`);
   if (stopped) { console.log('Stopped early: ' + stopped); process.exitCode = 1; }
   else if (!rows.some(r => r.good)) process.exitCode = 1;
 }
 const notes = a => [
-  a.practice && 'PRACTICE RUN. No model was called. The writing is the site\'s own, and the tokens and costs are made up.',
+  a.practice && 'PRACTICE RUN. No model was called. The writing is the site\'s own. The costs are a guess from the size of the real questions and the prices in models.json.',
   a.stopped && `Stopped early: ${a.stopped}.`,
   a.unseen && `${a.unseen} call${a.unseen > 1 ? 's' : ''} got no answer in time, and may still have cost something. OpenRouter's Activity page shows the true total.`,
   ...Object.entries(a.noPage).map(([id, why]) => `${site.FILM[id].title} was left out: ${why}.`)].filter(Boolean);
@@ -200,6 +201,7 @@ async function facts() {
       mark(id, 'plot found', p.plot.length > 400, '', p.plot.length);
       mark(id, 'credits found', !!(p.writers.length && p.producers.length), '', `${p.writers.length} writers, ${p.producers.length} producers`);
     } catch (e) { miss[id] = e.message; }
+    if ((n + Object.keys(miss).length) % 20 === 0) console.log(`${n} read, ${Object.keys(miss).length} not`);
   }
   const t = `# Facts read from Wikipedia and Wikidata, against the site\n\n${n} of ${ids.length} films read.\n\n| | Same | Different |\n|---|---|---|\n${Object.entries(tally).map(([k, [a, b]]) => `| ${k} | ${a} | ${b} |`).join('\n')}\n\n${Object.entries(miss).map(([k, v]) => `- ${k}: ${md(v)}`).join('\n')}\n\n<details><summary>Differences</summary>\n\n${off.map(x => '- ' + md(x)).join('\n')}\n\n</details>\n`;
   save('facts.md', t); summary(t); console.log(t);
