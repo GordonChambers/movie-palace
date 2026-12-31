@@ -16,14 +16,15 @@ const people = f => `Directed by ${list(directors(f))}. With ${list((CREDITS[f.i
 const moods = f => f.mood.map(m => TERM['mood-' + m].name);
 function fill(f) {
   box.dataset.film = f.id; all.href = '#film-' + f.id;
-  say.innerHTML = `<b class="name">${esc(f.title)}</b><p class="when">${facts(f)}</p><p>${esc(f.text)}</p><p class="who">${esc(people(f))}</p><p class="mood">${moods(f).map(m => `<span>${esc(m)}</span>`).join(' ')}</p><p class="again">Touch again to see the film</p>`;
+  say.innerHTML = `<b class="name">${esc(f.title)}</b><p class="when">${facts(f)}</p><p>${esc(f.text)}</p><p class="who">${esc(people(f))}</p><div class="foot"><p class="mood">${moods(f).map(m => `<span>${esc(m)}</span>`).join(' ')}</p><p class="again">Touch again to open</p></div>`;
 }
 
 /* Beside the poster if there's room, then under or over it. If a small screen has no clear space, wherever hides least of it. */
 const GAP = 14, EDGE = 10;
 function place(a) {
   const z = zone(a).getBoundingClientRect(), p = zone(a).querySelector('.poster').getBoundingClientRect(), panel = a.closest('.hints')?.getBoundingClientRect(), bar = document.querySelector('.bar'), held = /sticky|fixed/.test(getComputedStyle(bar).position);
-  const w = box.offsetWidth, h = box.offsetHeight, W = document.documentElement.clientWidth, H = innerHeight, top = held ? Math.max(EDGE, bar.getBoundingClientRect().bottom + 8) : EDGE, low = Math.max(top, H - h - EDGE);
+  const W = document.documentElement.clientWidth; box.style.maxWidth = W - 2 * EDGE + 'px';
+  const w = box.offsetWidth, h = box.offsetHeight, H = innerHeight, top = held ? Math.max(EDGE, bar.getBoundingClientRect().bottom + 8) : EDGE, low = Math.max(top, H - h - EDGE);
   const x = v => Math.min(Math.max(v, EDGE), Math.max(EDGE, W - w - EDGE)), y = v => Math.min(Math.max(v, top), low), hides = (r, l, t) => Math.max(0, Math.min(l + w, r.right) - Math.max(l, r.left)) * Math.max(0, Math.min(t + h, r.bottom) - Math.max(t, r.top));
   let got;
   for (const r of panel ? [panel] : [z, p]) got ||= [['right', r.right + GAP, y(p.top)], ['left', r.left - GAP - w, y(p.top)], ['under', x(p.left), r.bottom + GAP], ['over', x(p.left), r.top - GAP - h]].find(([, l, t]) => l >= EDGE && l + w <= W - EDGE && t >= top && t <= low && !hides(r, l, t));
@@ -41,7 +42,7 @@ function show(a, by) {
   fill(film(a)); box.classList.toggle('touched', by === 'touch'); box.setAttribute('role', by === 'touch' ? 'group' : 'tooltip'); by === 'touch' ? box.setAttribute('aria-label', 'About ' + film(a).title) : box.removeAttribute('aria-label');
   box.hidden = false; if (!place(a)) { box.hidden = true; return; }
   on = a; how = by; zone(a).classList.add('telling'); from = corner(a);
-  if (by === 'touch') heard.textContent = `${film(a).title}. ${facts(film(a))}. ${film(a).text} ${people(film(a))} Touch again to see the film.`;
+  if (by === 'touch') heard.textContent = `${film(a).title}. ${facts(film(a))}. ${film(a).text} ${people(film(a))} Touch again to open its page.`;
 }
 function hide() {
   clearTimeout(timer); if (!on) return; zone(on).classList.remove('telling'); on.removeAttribute('aria-describedby');
