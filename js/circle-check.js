@@ -35,4 +35,6 @@
     say(`DONE, ${errors} errors, ${innerWidth} wide`);
   }
   if (/auto/.test(location.search)) all();
+  /* Stops the circle part way, to look at it. */
+  if (/look/.test(location.search)) (async () => { await sleep(4000); const el = document.querySelector('#hero .kind a'), b = el.getBoundingClientRect(); ev(el, 'pointerdown', b.left + 40, b.top + 10); const t = setInterval(() => { if (IRIS.r < innerWidth * .4) { clearInterval(t); window.requestAnimationFrame = () => 0; } }, 1); })();
 })();
