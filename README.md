@@ -10,3 +10,7 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` through an
 - 44 films show their original poster, which Wikimedia Commons lists as public domain. Each film's page links to its source. The rest are drawn by the site around a picture from the film's trailer.
 - Trailers and their pictures come from YouTube each time. None are stored here.
 - Each film page links to that film on IMDb and Rotten Tomatoes (`js/elsewhere.js`). They are links only: no scores or logos are shown.
+
+## Hosting
+
+The site is served as it stands, from the top folder of `main`. GitHub Pages does that by itself. `vercel.json` tells Vercel the same: no framework, nothing to install, nothing to build. It also lets browsers keep pictures, and any css or js file asked for with a `?v=` number, for a day, so raise that number whenever a file changes.
