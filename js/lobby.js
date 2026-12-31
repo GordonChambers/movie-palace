@@ -134,7 +134,7 @@ function building(block, tag) {
 const house = building($('#block'), 'button');
 
 /* ---------- opening the doors ---------- */
-const KIT = ['js/three.min.js?v=20261231d', 'js/hotel.js?v=20261231h'];   /* fetched side by side, run in this order */
+const KIT = ['js/three.min.js?v=20261231d', 'js/hotel.js?v=20261231v'];   /* fetched side by side, run in this order */
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.async = false; s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
 let seen = true; const wake = () => { if (solid) HOTEL.awake = shown && (seen || HOTEL.busy); };
 async function open() {

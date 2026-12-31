@@ -263,6 +263,10 @@ async function setPrize(f) { const m = prize.userData.pic.material; m.map?.dispo
 async function another(f) { if (busy) return; busy = true; try { await run(420, u => { S.turn = u * PI / 2; }); await setPrize(f); await run(520, u => { S.turn = -PI / 2 * (1 - u); }); } finally { busy = false; halted = false; } tell('moon', f); }
 let hung = []; async function posters(l) { hung = l; await Promise.all(cases.map(async (c, i) => { const f = l[i]; c.userData.film = f?.id; if (!f) { c.material.map = null; c.material.color.set('#15100a'); c.material.needsUpdate = true; return; } const map = tex(await PAINT.posterOf(f)); if (hung !== l) return; const flip = on && !calm; if (flip) await run(180 + i * 50, u => { c.rotation.y = u * PI / 2; }); c.rotation.y = 0; c.material.map = map; c.material.color.set('#e9dcc2'); c.material.needsUpdate = true; if (flip) await run(260, u => { c.rotation.y = -PI / 2 * (1 - u); }); })); }
 
+/* What's under a press in the lobby: a door, or one of the posters. */
+function under(e) { const r = R.domElement.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / W * 2 - 1, 1 - (e.clientY - r.top) / H * 2), cam); return ray.intersectObjects([doorL, doorR, ...cases], true)[0]?.object; }
+const filmAt = e => S.place === 'lobby' && !busy && !!under(e)?.userData.film;   /* js/iris.js asks, so the circle can start at the press */
+
 /* ---------- opening up ---------- */
 async function open(holder, gap, tellMe) {
   box = gap; heard = tellMe; calm = matchMedia('(prefers-reduced-motion:reduce)').matches; small = Math.min(innerWidth, innerHeight) < 620;
@@ -274,12 +278,12 @@ async function open(holder, gap, tellMe) {
   /* lean with the pointer, or drag on a phone */
   let x0 = 0, p0 = 0, moved = 0; c.addEventListener('pointerdown', e => { held = true; x0 = e.clientX; p0 = S.panTo; moved = 0; hurry = busy ? 5 : 1; });
   addEventListener('pointermove', e => { if (busy) return; if (held) { const d = e.clientX - x0; moved = Math.max(moved, Math.abs(d)); S.panTo = clamp(p0 - d / W * 3.4, -1.25, 1.25); } else if (e.pointerType === 'mouse') S.panTo = clamp((e.clientX / innerWidth - .5) * 1.5, -1, 1); });
-  const up = e => { if (!held) return; held = false; if (S.place === 'in' && !busy && S.words > .9 && moved < 8 && e.type === 'pointerup') return tell('through'); if (S.place === 'lobby' && !busy) { S.panTo = 0; if (moved < 8 && e.type === 'pointerup') { const r = c.getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / W * 2 - 1, 1 - (e.clientY - r.top) / H * 2), cam); const hit = ray.intersectObjects([doorL, doorR, ...cases], true)[0]?.object; if (hit) cases.includes(hit) ? hit.userData.film && tell('film', hit.userData.film) : tell('doors'); } } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  const up = e => { if (!held) return; held = false; if (S.place === 'in' && !busy && S.words > .9 && moved < 8 && e.type === 'pointerup') return tell('through'); if (S.place === 'lobby' && !busy) { S.panTo = 0; if (moved < 8 && e.type === 'pointerup') { const hit = under(e); if (hit) cases.includes(hit) ? hit.userData.film && tell('film', hit.userData.film) : tell('doors'); } } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   on = true; last = performance.now(); requestAnimationFrame(frame); buildFlats();
   S.lights0 = calm ? 0 : 1; run(2600, u => { S.lights = u; }); run(3000, u => { S.lights0 = 1 - u; }, u => 1 - (1 - u) ** 3);
 }
 /* Out through the doors, u from 0 to 1. The page draws over this as you go; walk(0) puts you back in the lift. */
 function walk(u) { S.panTo = 0; S.pan *= .9; S.out = ease(clamp(u / .55, 0, 1)); S.walk = clamp((u - .25) / .75, 0, 1) ** 2.2; S.words = 1 - S.out; S.shake = u && u < 1 ? .5 * sin(u * PI) : 0; }
 const off = e => { if (e?.message !== 'called off') throw e; return false; };
-return { sim: step, info: () => [R.info.render.calls, R.info.render.triangles, R.info.memory.textures], open, ride: i => ride(i).catch(off), home: () => home().catch(off), reset, toMoon: f => toMoon(f).catch(off), another: f => another(f).catch(off), posters: l => posters(l).catch(off), cover, measure, walk, S, get busy() { return busy; }, set awake(v) { on = v; last = performance.now(); }, step: (dt, now) => { step(dt, now); R.render(scene, cam); }, hurry: () => { hurry = 5; }, get hall() { return room?.userData.i; } };
+return { sim: step, info: () => [R.info.render.calls, R.info.render.triangles, R.info.memory.textures], open, ride: i => ride(i).catch(off), home: () => home().catch(off), reset, toMoon: f => toMoon(f).catch(off), another: f => another(f).catch(off), posters: l => posters(l).catch(off), film: filmAt, cover, measure, walk, S, get busy() { return busy; }, set awake(v) { on = v; last = performance.now(); }, step: (dt, now) => { step(dt, now); R.render(scene, cam); }, hurry: () => { hurry = 5; }, get hall() { return room?.userData.i; } };
 })();
