@@ -88,7 +88,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && shown && h
 $('#hurry').addEventListener('click', e => { if (!solid || !HOTEL.busy) return; HOTEL.hurry(); e.target.textContent = 'Hold on tight'; e.target.classList.add('on'); act(async c => { await c.play('cower', 700, 'wow'); await c.play('idle', 300, 'glad'); }); });
 
 /* ---------- the call panel ---------- */
-$('#knobs').innerHTML = HALLS.map((r, i) => `<button type="button" class="knob" data-ride="${i}"><i data-n="${i + 1}" style="background-image:url('${PAINT.url(r.id)}')"></i><b>${r.name}</b><small></small></button>`).join('') + '<button type="button" class="knob moonk" data-moon aria-label="The moon, a surprise film"><i data-n="☾"></i><b>The moon</b><small></small></button>';
+/* Top floor first, as in a real lift, with the moon above them all. */
+$('#knobs').innerHTML = '<button type="button" class="knob moonk" data-moon aria-label="The moon, a surprise film"><i data-n="☾"></i><b>The moon</b><small></small></button>' + HALLS.map((r, i) => `<button type="button" class="knob" data-ride="${i}" style="--col:${i % 6 + 1};--row:${i < 6 ? 2 : 1}"><i data-n="${i + 1}" style="background-image:url('${PAINT.url(r.id)}')"></i><b>${r.name}</b><small></small></button>`).reverse().join('');
 const read = $('#read'), tellFloor = e => { const b = e.target.closest?.('.knob'); read.textContent = b ? b.dataset.ride ? `${+b.dataset.ride + 1}. ${HALLS[b.dataset.ride].name}` : 'The moon' : 'Press a floor'; };
 for (const ev of ['pointerover', 'focusin', 'pointerdown']) $('#panel').addEventListener(ev, tellFloor); $('#panel').addEventListener('pointerleave', () => { read.textContent = 'Press a floor'; });
 
@@ -121,7 +122,7 @@ let seen = true; const wake = () => { if (solid) HOTEL.awake = shown && (seen ||
 async function open() {
   await Promise.race([Promise.all(['Limelight', ...new Set(Object.values(FACE))].map(f => document.fonts.load(`40px "${f}"`).catch(() => {}))), new Promise(r => setTimeout(r, 2500))]);
   try {
-    await script('js/three.min.js?v=20261231c'); await script('js/hotel.js?v=20261231c');
+    await script('js/three.min.js?v=20261231d'); await script('js/hotel.js?v=20261231d');
     await HOTEL.open($('#view'), $('#gap'), news); solid = true; new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe($('#foyer'));
   } catch (e) { console.warn('No 3D here, so the lobby is a picture.', e); hotel.classList.add('flat'); $$('#view canvas').forEach(c => c.remove()); }
   hotel.classList.add('ready'); wake(); if (shown) fill();
