@@ -237,6 +237,7 @@ dialog .x{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid;b
 body:has(.screened) .bar{position:relative}
 .film .real>img{position:relative;display:block;height:auto}.film .real:has(img.here){aspect-ratio:auto}.film .real:has(img.here)>.poster{display:none}
 .tale{margin-top:16px;max-width:60ch;font-size:18px;line-height:1.6}
+.word .else{margin-top:18px}.else span{flex-basis:100%;font-weight:600}
 .quiet{background:none;border:0;padding:12px 0;margin-top:6px;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-align:start}
 @media(max-width:720px){.film .in{grid-template:"fig" auto "head" auto "body" auto/minmax(0,1fr);row-gap:20px}
 .film.screened .in{grid-template:"head" auto "screen" auto "body" auto "fig" auto/minmax(0,1fr)}
