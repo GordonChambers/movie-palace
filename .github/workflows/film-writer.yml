@@ -53,6 +53,9 @@ jobs:
             Practice*) node writer/write.mjs compare --practice --films="$FILMS" --models="$MODELS" --out=out ;;
             Check*)    node writer/write.mjs facts --films="$FILMS" --out=out ;;
           esac
+      - name: Show the results here too
+        if: always()
+        run: cat out/*.md || true
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v7

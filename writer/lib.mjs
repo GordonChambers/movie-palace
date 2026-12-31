@@ -24,7 +24,11 @@ export function readSite(extraRow = '') {
     if (name === 'films' && extraRow) code = code.replace('const ROWS = String.raw`\n', () => 'const ROWS = String.raw`\n' + extraRow + '\n');
     vm.runInContext(code, box, { filename: name + '.js' });
   }
-  const s = vm.runInContext('({ FILMS, FILM, TERMS, ROOMS, SYNOPSES, ELSEWHERE, CREDIT_ROWS, emblems: Object.keys(EMB), backdrops: Object.keys(COMPS) })', box);
+  const s = vm.runInContext('({ FILMS, FILM, TERMS, ROOMS, SYNOPSES, ELSEWHERE, CREDIT_ROWS, THINGS, PAIRS, emblems: Object.keys(EMB), backdrops: Object.keys(COMPS) })', box);
+  // The sci-fi room's game keeps every film's place on its chart: far from home across, dread down.
+  const chart = fs.readFileSync(path.join(SITE, 'js', 'games.js'), 'utf8').match(/const at = (\{[^}]*\});/);
+  if (!chart) throw new Error("js/games.js has changed: the sci-fi chart isn't where the film writer looks for it");
+  s.chart = vm.runInContext(`(${chart[1]})`, box);
   const facet = (f, not = []) => s.TERMS.filter(t => t.facet === f && !not.includes(t.id)).map(t => ({ id: t.id, name: t.name, line: t.line }));
   s.labels = {
     rooms: s.ROOMS.map(r => ({ id: r.id, name: r.name, line: r.kind })),
@@ -32,6 +36,7 @@ export function readSite(extraRow = '') {
     looks: facet('look', ['bw']),                       // black and white comes from the facts
     occasions: facet('night', ['early', 'long']),       // so do the short and the long ones
     when: facet('when'), place: facet('place'),
+    keywords: s.THINGS.map(t => ({ id: t.words[0], name: t.words.slice(0, 4).join(', '), line: '' })),
   };
   return s;
 }
@@ -170,8 +175,8 @@ export function shape(site) {
   const properties = {
     synopsis: { type: 'string' }, description: { type: 'string' },
     rooms: many(L.rooms), moods: many(L.moods), stories: many(L.stories), looks: many(L.looks), occasions: many(L.occasions),
-    when: one(L.when), place: one(L.place), setting: { type: 'string' }, emblem: one(site.emblems), backdrop: one(site.backdrops),
-    drawing: { type: 'string' },
+    keywords: many(L.keywords), when: one(L.when), place: one(L.place), setting: { type: 'string' }, emblem: one(site.emblems), backdrop: one(site.backdrops),
+    drawing: { type: 'string' }, couple: { type: 'array', items: { type: 'string' } }, chart: { type: 'array', items: { type: 'integer' } },
   };
   return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false };
 }
@@ -179,10 +184,11 @@ export const entryOf = (site, id) => {
   const f = site.FILM[id];
   return { synopsis: site.SYNOPSES[id], description: f.text, rooms: [...f.room], moods: [...f.mood], stories: [...f.story],
     looks: f.look.filter(x => x !== 'bw'), occasions: f.night.filter(x => x !== 'early' && x !== 'long'),
-    when: f.when[0], place: f.place[0], setting: f.setting, emblem: f.emblem, backdrop: f.comp, drawing: '' };
+    keywords: site.THINGS.filter(t => t.films.has(id)).map(t => t.words[0]), when: f.when[0], place: f.place[0], setting: f.setting, emblem: f.emblem, backdrop: f.comp, drawing: '',
+    couple: [...(site.PAIRS[id] || [])], chart: [...(site.chart[id] || [])] };
 };
 export function question(site, p, style, exampleIds, self) {
-  const list = Object.entries(site.labels).map(([k, a]) => `${k}:\n` + a.map(x => `  ${x.id} = ${x.name}. ${x.line}`).join('\n')).join('\n');
+  const list = Object.entries(site.labels).map(([k, a]) => `${k}:\n` + a.map(x => k === 'keywords' ? `  ${x.name}` : `  ${x.id} = ${x.name}. ${x.line}`).join('\n')).join('\n');
   const examples = exampleIds.filter(id => id !== self && site.FILM[id]).map(id => `${site.FILM[id].title} (${site.FILM[id].year})\n${JSON.stringify(entryOf(site, id))}`).join('\n\n');
   const system = `${style.trim()}\n\nTHE LISTS\n${list}\nemblem: ${site.emblems.join(', ')}\nbackdrop: ${site.backdrops.join(', ')}\n\nFINISHED ENTRIES, for the tone and the shape\n\n${examples}`;
   const user = `Write the entry for this film.\n\n${p.title} (${p.year}), directed by ${and(p.directors)}. ${p.minutes} minutes. ${p.countries.join(', ')}.\n\n=== ARTICLE STARTS ===\n${p.lead.slice(0, 5000)}\n\nPLOT\n${(p.plot || '(the page has no plot section)').slice(0, 9000)}\n\nCAST\n${p.cast}\n\nMORE\n${p.extra}\n=== ARTICLE ENDS ===`;
@@ -195,14 +201,16 @@ export function clean(a) {
   const tidy = s => String(s ?? '').replace(/\s*[—–]\s*/g, ', ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
   const out = { ...a };
   for (const k of ['synopsis', 'description', 'setting']) out[k] = tidy(a[k]);
-  for (const k of ['rooms', 'moods', 'stories', 'looks', 'occasions']) out[k] = [...new Set([].concat(a[k] ?? []).map(x => String(x).trim()))];
+  for (const k of ['rooms', 'moods', 'stories', 'looks', 'occasions', 'keywords']) out[k] = [...new Set([].concat(a[k] ?? []).map(x => String(x).trim()))];
   for (const k of ['when', 'place', 'emblem', 'backdrop']) out[k] = String(a[k] ?? '').trim();
   out.drawing = tidy(a.drawing);
+  out.couple = out.rooms.includes('romcom') ? [].concat(a.couple ?? []).map(x => tidy(x).replace(/\.$/, '')).filter(Boolean) : [];
+  out.chart = out.rooms.includes('scifi') ? [].concat(a.chart ?? []).map(Number) : [];
   return out;
 }
 export function check(site, a, p) {
   const wrong = [], look = [], L = site.labels;               // wrong: ask again. look: tell the reader.
-  const range = { rooms: [1, 3], moods: [1, 3], stories: [1, 3], looks: [1, 4], occasions: [1, 4] };
+  const range = { rooms: [1, 3], moods: [1, 3], stories: [1, 3], looks: [1, 4], occasions: [1, 4], keywords: [0, 6] };
   for (const [k, [lo, hi]] of Object.entries(range)) {
     const bad = a[k].filter(x => !L[k].some(t => t.id === x));
     if (bad.length) wrong.push(`${k} has names that aren't on the list: ${bad.join(', ')}`);
@@ -212,6 +220,10 @@ export function check(site, a, p) {
   if (!site.emblems.includes(a.emblem)) wrong.push(`emblem "${a.emblem}" isn't on the list`);
   if (!site.backdrops.includes(a.backdrop)) wrong.push(`backdrop "${a.backdrop}" isn't on the list`);
   if (!a.setting) wrong.push('setting is empty');
+  if (a.rooms.includes('romcom') && (a.couple.length !== 2 || a.couple.some(x => words(x) > 14 || /[|`\\<]|\$\{/.test(x)))) look.push("no usable couple for the romance room's quiz, so it stays out of the quiz");
+  if (a.rooms.includes('scifi')) {
+    if (a.chart.length !== 2 || a.chart.some(x => !Number.isInteger(x) || x < 5 || x > 95)) wrong.push('chart needs two whole numbers from 5 to 95, because rooms has scifi');
+  }
   for (const k of ['synopsis', 'description', 'setting']) if (/[|`\\]|\$\{|<|https?:/.test(a[k])) wrong.push(`${k} has signs that would break the site`);
   if (a.drawing) look.push(`no emblem on the site suits it. New drawing: ${a.drawing.slice(0, 160)}`);
   const n = words(a.synopsis), d = words(a.description);
@@ -297,6 +309,15 @@ export async function writeEntry(site, p, model, talk, opts) {
 }
 
 /* ---------- The rows a finished film needs on the site ---------- */
+// Moves a film's light on the sci-fi chart to the nearest spot that doesn't cover another film's.
+export function space(site, [x, y]) {
+  const free = (a, b) => Object.values(site.chart).every(([c, d]) => Math.hypot(a - c, b - d) >= 7);
+  for (let r = 0; r < 60; r++) for (let k = 0; k < 16; k++) {
+    const a = Math.round(x + r * Math.cos(k * Math.PI / 8)), b = Math.round(y + r * Math.sin(k * Math.PI / 8));
+    if (a >= 5 && a <= 95 && b >= 5 && b <= 95 && free(a, b)) return [a, b];
+  }
+  return [x, y];
+}
 export function rowsFor(site, p, a) {
   const id0 = slug(p.title), id = site.FILM[id0] ? `${id0}-${p.year}` : id0;
   const dash = l => l.length ? l.join('; ') : '-', safe = s => String(s ?? '').replace(/[|`\\]|\$\{/g, ' ').replace(/\s+/g, ' ').trim();
@@ -304,12 +325,15 @@ export function rowsFor(site, p, a) {
   const todo = p.busy ? [`Wikidata was busy, so look up the IMDb and Rotten Tomatoes pages by hand, or draft it again later.`] : [];
   for (const [name, v] of [['year', p.year], ['minutes', p.minutes], ['director', p.directors.length], ['country', p.countries.length], ['cast', p.stars.length], ['IMDb page', p.imdb], ['Rotten Tomatoes page', p.tomatoes], ['plot (Wikipedia has none, so read the synopsis with care)', p.plot]]) if (!v && !(p.busy && / page$/.test(name))) todo.push(`Not found: ${name}.`);
   if (p.bw === null) todo.push(`Black and white or colour: Wikidata doesn't say. The row has colour.`);
-  todo.push('Trailer: find one on YouTube and play it on the site before it goes in. Some are blocked on other sites.');
+  todo.push("Trailer: find one on YouTube and play it on the site before it goes in. Some are blocked on other sites, and a film's page won't open without one.");
   todo.push(p.poster ? `Poster: Commons lists one as "${p.poster.licence}". Check that it's free in Australia too before using it.` : 'Poster: no free one found, so the site paints its own.');
   return { id, todo, rows: {
     'js/films.js': row(id, p.title, p.year || '', and(p.directors), p.minutes || '', p.countries.join(', '), p.stars.slice(0, 3).join(', '), p.bw ? 1 : 0, a.rooms.join(' '), a.moods.join(' '), a.stories.join(' '), a.looks.join(' '), a.occasions.join(' '), a.when, a.place, a.setting, `${a.emblem}/${a.backdrop}`, a.description, encodeURIComponent(p.page.replace(/ /g, '_')).replace(/'/g, '%27').replace(/%2C/g, ',').replace(/%3A/g, ':')),
     'js/synopses.js': row(id, a.synopsis),
     'js/credits.js': row(id, dash(p.producers), dash(p.writers), p.based || '-', dash(p.music), dash(p.camera), dash(p.editing), dash(p.stars.slice(0, 10))),
+    ...(a.keywords.length ? { 'js/taxonomy.js (THINGS: add the film to these lines)': `${id}: ${a.keywords.join(', ')}` } : {}),
+    ...(a.couple.length === 2 ? { 'js/films.js (PAIRS)': `  ${JSON.stringify(id)}: ${JSON.stringify(a.couple)},` } : {}),
+    ...(a.chart.length === 2 ? { 'js/games.js (the sci-fi chart)': `${JSON.stringify(id)}: ${JSON.stringify(space(site, a.chart))}` } : {}),
     'js/elsewhere.js': `  ${JSON.stringify(id)}: [${JSON.stringify(p.imdb || '')}, ${JSON.stringify(p.tomatoes || '')}],`,
     ...(p.poster ? { 'js/free-posters.js': `  ${JSON.stringify(id)}: [${JSON.stringify(p.poster.folder)}, ${JSON.stringify(p.poster.file)}, '?'],` } : {}),
   } };

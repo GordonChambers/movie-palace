@@ -2,11 +2,11 @@
 
 Drafts entries for the site through [OpenRouter](https://openrouter.ai), and compares models side by side first. It only writes drafts. Nothing here changes the site, and none of it is served with the site on Vercel.
 
-Code does the facts: title, year, director, cast, credits, minutes and country come from the film's Wikipedia page, and the IMDb and Rotten Tomatoes pages and black and white from Wikidata. The model writes the synopsis and the short description, and picks the room, moods, stories, looks, occasions, time, place, emblem and backdrop from the site's own lists. Code then checks every pick against those lists, counts the words, and points out names that aren't on the Wikipedia page and lines copied from it. A draft with a real fault goes back to the model once.
+Code does the facts: title, year, director, cast, credits, minutes and country come from the film's Wikipedia page, and the IMDb and Rotten Tomatoes pages and black and white from Wikidata. The model writes the synopsis and the short description, and picks the room, moods, stories, looks, occasions, time, place, keywords, emblem and backdrop from the site's own lists. For a romance it also writes the couple for that room's quiz, and for science fiction the film's place on that room's chart. Code then checks every pick against those lists, counts the words, and points out names that aren't on the Wikipedia page and lines copied from it. A draft with a real fault goes back to the model once.
 
 Wikipedia lets a stranger read only so many pages a minute. When it says to wait, the script waits and carries on.
 
-It can't tell whether a synopsis gives the ending away, so read each one. It never supplies a trailer: find one and play it on the site first.
+It can't tell whether a synopsis gives the ending away, so read each one. It never supplies a trailer: find one and play it on the site first. A film's page won't open without one. A keyword the site doesn't have yet, a new emblem, and a free poster's picture file are also added by hand.
 
 ## On a phone or any browser
 

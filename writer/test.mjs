@@ -17,7 +17,7 @@ const PAGE = `<div><table class="infobox vevent"><tbody><tr><th colspan="2" clas
 <tr><th scope="row" class="infobox-label">Country</th><td class="infobox-data">Germany</td></tr></tbody></table>
 <p><i>The Kite Shop</i> is a 1931 film set in Hamburg.</p><h2 id="Plot">Plot</h2><p>Greta mends kites for sailors until a stranger called Otto asks her to hide a letter in one of them.</p><h2 id="Cast">Cast</h2><ul><li>Mia Fox as Greta</li></ul></div>`;
 const GOOD = { synopsis: 'Greta mends kites above the harbour in Hamburg, where the wind never rests and the sailors pay in stories. ' + 'She has built a small, careful life among paper and string, and wants nothing to disturb it. '.repeat(2) + 'Then Otto climbs her stairs with a sealed letter and a favour to ask, and the bright shapes over the water begin to carry something heavier than air, while the whole city watches the sky.', description: 'A kite mender does one small favour for a man she has just met. The wind takes an interest, and so do the police.',
-  rooms: ['suspense'], moods: ['tense', 'tender'], stories: ['stranger'], looks: ['shadows'], occasions: ['midnight'], when: 'twenties', place: 'europe', setting: 'Hamburg, 1931', emblem: 'kite', backdrop: 'waves', drawing: '' };
+  rooms: ['suspense'], moods: ['tense', 'tender'], stories: ['stranger'], looks: ['shadows'], occasions: ['midnight'], when: 'twenties', place: 'europe', setting: 'Hamburg, 1931', emblem: 'kite', backdrop: 'waves', drawing: '', keywords: ['letters'], couple: [], chart: [] };
 const MODEL = () => ({ id: 'test/model', name: 'Test model', in: 1, out: 2, ceiling: { in: 1, out: 2 } });
 const reply = (e, cost = 0.01) => ({ choices: [{ finish_reason: 'stop', message: { content: typeof e === 'string' ? e : JSON.stringify(e) } }], provider: 'Somewhere', usage: { prompt_tokens: 100, completion_tokens: 50, completion_tokens_details: { reasoning_tokens: 20 }, cost } });
 
@@ -70,6 +70,16 @@ test('a made-up label or broken answer gets one second go', async () => {
 test('a film no emblem suits is flagged for a new drawing', async () => {
   const { r } = await go([reply({ ...GOOD, drawing: 'a letter sewn into a kite' })]);
   assert.deepEqual(r.wrong, []); assert.ok(r.look.some(x => x.includes('sewn into a kite')));
+});
+test('keywords, the couple and the chart are checked and get their rows', async () => {
+  const both = { ...GOOD, rooms: ['scifi', 'romcom'], couple: ['a kite mender', 'a man with a letter.'], chart: [38, 62] };
+  const bad = await go([reply({ ...both, keywords: ['zeppelins'], chart: [38] }), reply(both)]);
+  assert.match(asked[1].body.messages.at(-1).content, /zeppelins[\s\S]*chart needs/); assert.deepEqual(bad.r.wrong, []);
+  const { rows } = W.rowsFor(site, bad.p, bad.r.entry), get = k => rows[Object.keys(rows).find(x => x.includes(k))];
+  assert.equal(get('THINGS'), 'the-kite-shop: letters'); assert.match(get('PAIRS'), /"a man with a letter"/);
+  const [x, y] = JSON.parse(get('chart').split(': ')[1]);
+  assert.ok(Object.values(site.chart).every(([a, b]) => Math.hypot(a - x, b - y) >= 7));
+  assert.deepEqual(W.clean({ ...GOOD, couple: ['x', 'y'], chart: [1, 2] }).couple, []);
 });
 test('invented names and copied lines are pointed out', async () => {
   const { r } = await go([reply({ ...GOOD, synopsis: GOOD.synopsis.replace('among paper', 'beside old Wilhelm among paper').replace('Then Otto climbs', 'Then a stranger called Otto asks her to hide things and climbs') })]);

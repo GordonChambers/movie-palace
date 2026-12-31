@@ -18,8 +18,11 @@ DESCRIPTION
 LABELS
 - Choose only from the lists given, by their short names. Choose what a fan of the film would nod at, best fit first.
 - rooms 1 or 2, moods 2 or 3, stories 1 or 2, looks 1 to 3, occasions 1 to 3, one when, one place.
+- keywords 0 to 5: things a person would search for that are really a big part of the film. Give the first word of the line. None is fine, and never one that gives the story away.
 - when and place are about where the story is set, not where it was filmed.
 - setting: a few words naming where and when the story happens, as in "Hollywood, after the war".
+- couple: only when rooms has romcom, two short descriptions of the pair, each as someone who hasn't seen the film would meet them, with no names, like "a runaway heiress" and "an out-of-work newspaperman". Otherwise an empty list.
+- chart: only when rooms has scifi, two whole numbers from 5 to 95. The first is how far the story goes from home (5 is close to home, 95 is very far away). The second goes from wonder (5) to dread (95). Otherwise an empty list.
 - emblem and backdrop make the film's painted poster. emblem: the drawing from the list that best stands for the film. backdrop: the pattern behind it.
 - drawing: leave it empty when the emblem suits the film. If nothing on the list truly does, still pick the nearest emblem, and say here in under 12 words what new drawing the film needs.
 

@@ -91,7 +91,7 @@ async function compare() {
     let same = 0, picked = 0, room = 0;
     for (const [id, r] of got) {
       const own = W.entryOf(site, id);
-      for (const k of ['rooms', 'moods', 'stories', 'looks', 'occasions']) { picked += r.entry[k].length; same += r.entry[k].filter(x => own[k].includes(x)).length; }
+      for (const k of ['rooms', 'moods', 'stories', 'looks', 'occasions', 'keywords']) { picked += r.entry[k].length; same += r.entry[k].filter(x => own[k].includes(x)).length; }
       room += r.entry.rooms[0] === own.rooms[0];
     }
     const cost = sum(r => r.used.cost);
@@ -114,7 +114,7 @@ const notes = a => [
   a.unseen && `${a.unseen} call${a.unseen > 1 ? 's' : ''} got no answer in time, and may still have cost something. OpenRouter's Activity page shows the true total.`,
   ...Object.entries(a.noPage).map(([id, why]) => `${site.FILM[id].title} was left out: ${why}.`)].filter(Boolean);
 const flags = r => [...r.wrong, ...r.look].join('; ');
-const picks = e => [e.rooms, e.moods, e.stories, e.looks, e.occasions, [e.when, e.place], [`art: ${e.emblem} on ${e.backdrop}`]].map(l => l.join(', ')).join(' · ');
+const picks = e => [e.rooms, e.moods, e.stories, e.looks, e.occasions, [e.when, e.place], [`art: ${e.emblem} on ${e.backdrop}`], ...(e.keywords.length ? [[`keywords: ${e.keywords.join(', ')}`]] : []), ...(e.couple.length ? [[`couple: ${e.couple.join(' and ')}`]] : []), ...(e.chart.length ? [[`sci-fi chart: ${e.chart.join(', ')}`]] : [])].map(l => l.join(', ')).join(' · ');
 const priceOf = r => r.live ? `${+r.live.in.toFixed(3)} / ${+r.live.out.toFixed(3)}` : 'not listed';
 
 function compareText(a, models) {
