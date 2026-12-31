@@ -4,6 +4,8 @@ Drafts entries for the site through [OpenRouter](https://openrouter.ai), and com
 
 Code does the facts: title, year, director, cast, credits, minutes and country come from the film's Wikipedia page, and the IMDb and Rotten Tomatoes pages and black and white from Wikidata. The model writes the synopsis and the short description, and picks the room, moods, stories, looks, occasions, time, place, emblem and backdrop from the site's own lists. Code then checks every pick against those lists, counts the words, and points out names that aren't on the Wikipedia page and lines copied from it. A draft with a real fault goes back to the model once.
 
+Wikipedia lets a stranger read only so many pages a minute. When it says to wait, the script waits and carries on.
+
 It can't tell whether a synopsis gives the ending away, so read each one. It never supplies a trailer: find one and play it on the site first.
 
 ## On a phone or any browser
@@ -30,5 +32,5 @@ Results go in `writer/out`.
 
 ## Changing it
 
-- `models.json`: the models, which one drafts, the ten test films, the finished entries used as examples, how hard the models think, and the spending limit for a run.
+- `models.json`: the models, which one drafts, the ten test films, the finished entries used as examples, how hard the models think, and the spending limit for a run. `contact` is empty: Wikipedia asks scripts to say who runs them, so before drafting hundreds of films put the site's address there.
 - `style.md`: what the models are told about the writing.

@@ -13,6 +13,7 @@
   "draftWith": "deepseek/deepseek-v4.1-flash-1214",
   "thinking": "low",
   "maxSpend": 1,
+  "contact": "",
   "testFilms": ["double-indemnity", "psycho", "the-castle", "spirited-away", "high-noon", "alien", "city-of-god", "singin-in-the-rain", "brief-encounter", "the-sting"],
   "examples": ["the-big-sleep", "stagecoach", "arrival", "parasite"]
 }
