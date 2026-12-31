@@ -1,4 +1,4 @@
-/* The Argent in three dimensions: a lobby, a lift, twelve floors and the moon.
+/* The Perilune in three dimensions: a lobby, a lift, twelve floors and the moon.
    The world is measured in metres. The lobby floor is y 0, floor n is at n * FH, and you walk towards minus z. */
 const HOTEL = (() => {
 const FH = 8.6, ROOF = 13 * FH, GOLD = '#f2c56a', T = self.THREE, sin = Math.sin, cos = Math.cos, PI = Math.PI;

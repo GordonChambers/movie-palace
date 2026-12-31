@@ -160,7 +160,7 @@ const resort = l => { const s = $('#sort'); if (s) s.onchange = () => { sort = s
 
 /* ---------- moving between pages ---------- */
 const at = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'home'; return ['evening', 'programme'].includes(h) ? 'wishlist' : h; };   /* links to a page that's gone */
-let fresh = false;   /* true when The Argent itself was pressed: come in at the lobby, not on the floor you left */
+let fresh = false;   /* true when The Perilune itself was pressed: come in at the lobby, not on the floor you left */
 const UNDER = { room: 'rooms', mood: 'moods', night: 'moods', made: 'eras', when: 'eras', place: 'map', story: 'directory', look: 'directory' };
 function draw() {
   stopGame?.(); stopGame = null; const h = at(), [a, ...b] = h.split('-'), id = b.join('-'), home = !(a === 'film' && FILM[id] || a === 'room' && ROOM[id] || FACETS[a] && TERM[h] || V[h] && !['home', 'film', 'room', 'term'].includes(h));
@@ -193,7 +193,7 @@ document.addEventListener('click', e => {
   else if (d.jump) { const s = $('#' + d.jump); s.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); s.focus({ preventScroll: true }); }
   else if (d.say) { query = d.say; save('query', query); $('#q').value = query; hints(); go('search'); }
 });
-/* The Argent always goes back to the lobby: from another page, from a floor, from the moon, or from further down the page. */
+/* The Perilune always goes back to the lobby: from another page, from a floor, from the moon, or from further down the page. */
 $('.brand').onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; if (at() === 'home' && main.hidden) { e.preventDefault(); LOBBY.goHome(); } else fresh = true; };
 document.addEventListener('click', e => { const a = e.target.closest('[data-era]'); if (a) ERAS.open(a.dataset.era); });
 /* Searching. Films turn up as you type, and in the lobby the floors light up too. Find, or Enter, opens the full page. */
