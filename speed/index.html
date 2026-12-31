@@ -36,7 +36,7 @@ const T = {
 };
 const JOBS = {
   'first visit': (n, a) => T.first(n, a), 'first on film': (n, a) => T.firstfilm(n, a),
-  'film from grid': (n, a) => T.film(n, a, 'mood-cool', 'the-conversation'), 'film from eras': (n, a) => T.film(n, a, 'eras', 'rear-window'), 'film from relatives': (n, a) => T.film(n, a, 'film-chinatown', 'la-confidential'),
+  'film from grid': (n, a) => T.film(n, a, 'mood-cool', 'heat'), 'film from eras': (n, a) => T.film(n, a, 'eras', 'rear-window'), 'film from relatives': (n, a) => T.film(n, a, 'film-chinatown', 'la-confidential'),
   'word from directory': (n, a) => T.list(n, a, 'directory', 'mood-dreamy', '#grid'), 'room from floors': (n, a) => T.list(n, a, 'rooms', 'room-noir', '.shelf .reel'), 'lobby from film': (n, a) => T.lobby(n, a),
 };
 const mid = l => { const s = l.filter(x => !isNaN(x)).sort((a, b) => a - b); return s.length ? Math.round(s[s.length >> 1]) : 'none'; };

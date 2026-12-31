@@ -1,7 +1,8 @@
 /* Loads what someone is likely to open next, so it's there when they open it.
    - Links on screen: the first pictures of the page behind each one, a few at a time, once this page is settled.
-   - A link someone points at, tabs to or presses: all of that page's pictures, and YouTube's player for a film.
+   - A link someone points at, tabs to or presses: all of that page's pictures.
    - From any page but the front one: the 3D hotel, so the lobby opens without a wait.
+   Trailers are never loaded early: each one starts loading when its film's page opens.
    With data saver on, nothing is loaded early. On a slow connection, only what someone points at.
    Pictures are held in this page's memory and nowhere else, because YouTube doesn't let its pictures be kept. */
 (() => {
@@ -16,7 +17,7 @@
 
   /* ---------- pictures ---------- */
   const held = new Map(), line = []; let ready = false, going = 0, spent = 0;
-  const LIMIT = net?.type === 'cellular' ? 1000 : 3000;   /* KB loaded on a guess in one visit. A poster is about 100, a trailer's picture 12 */
+  const LIMIT = net?.type === 'cellular' || matchMedia('(hover:none)').matches ? 1000 : 2500;   /* KB loaded on a guess in one visit. A poster is about 100, a trailer's picture 12 */
   const srcOf = f => realPoster(f)?.src || (stills && still(f) ? stillSrc(still(f)) : '');
   function hold(src, first) {
     if (!src || held.has(src)) return false; const i = new Image(); held.set(src, i); i.decoding = 'async'; i.fetchPriority = first ? 'high' : 'low';
@@ -32,13 +33,13 @@
   });
 
   /* ---------- what's behind a link ---------- */
-  const some = new Set(['films']), key = a => a.getAttribute('href').slice(1);
+  const key = a => a.getAttribute('href').slice(1);
   function behind(h) {
     const [a, ...b] = h.split('-'), id = b.join('-');
     if (a === 'film') return FILM[id] ? [FILM[id], ...like(FILM[id]).slice(0, 6).map(x => x.g), ...waysOut(FILM[id]).filter(Boolean).map(x => x.g)] : [];
     if (a === 'room') { const r = ROOM[id]; return r ? [...new Set([...r.shelves.flatMap(s => r.films.filter(s[2])), ...r.films])].slice(0, 12) : []; }
     if (TERM[h]) return [...TERM[h].films].sort((x, y) => y.mood.length + y.look.length - x.mood.length - x.look.length).slice(0, 12);
-    return some.has(h) ? FILMS.slice(0, 12) : [];
+    return h === 'films' ? FILMS.slice(0, 12) : [];
   }
   const inSight = h => h.startsWith('film-') ? [FILM[h.slice(5)]].filter(Boolean) : behind(h).slice(0, 4);
 
@@ -51,7 +52,7 @@
   /* ---------- pointing at a link ---------- */
   const point = a => {
     if (saving()) return; const h = key(a); if (!h || h === 'home') return hotel();
-    const l = behind(h); (slow() ? l.slice(0, 1) : l).forEach((f, i) => hold(srcOf(f), !i)); if (h.startsWith('film-')) REEL.warm();
+    const l = behind(h); (slow() ? l.slice(0, 1) : l).forEach((f, i) => hold(srcOf(f), !i));
   };
   let over, wait; const linkOf = e => e.target.closest?.(LINK);
   document.addEventListener('pointerover', e => { const a = linkOf(e); if (a === over) return; over = a; clearTimeout(wait); if (a && e.pointerType !== 'touch') wait = setTimeout(point, 60, a); }, { passive: true });

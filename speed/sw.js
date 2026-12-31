@@ -1,5 +1,5 @@
 /* Test only. Serves the site to speed/run/ as it is or with the files in speed/after/, over a pretend connection. */
-const HERE = new URL('./', self.location), ROOT = new URL('../', HERE), AFTER = ['index.html', 'js/ahead.js', 'js/lobby.js', 'js/real-posters.js', 'js/trailer-player.js', 'css/site.css'];
+const HERE = new URL('./', self.location), ROOT = new URL('../', HERE), AFTER = ['index.html', 'js/ahead.js', 'js/lobby.js', 'js/real-posters.js', 'css/site.css'];
 let cfg = { after: false, rtt: 0, kbs: 1e9 }, free = 0, got = new Set(), kb = 0, log = [];
 self.addEventListener('install', () => self.skipWaiting()); self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('message', e => { if (e.data.set) { cfg = e.data.set; free = 0; got = new Set(); kb = 0; log = []; } e.ports[0].postMessage({ kb: Math.round(kb), log }); });
