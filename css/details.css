@@ -1,0 +1,16 @@
+/* A few details beside a film's poster (js/details.js). In front of the stickman, but behind YouTube's player, which nothing may cover. */
+#details{position:fixed;z-index:30;box-sizing:border-box;width:min(348px,calc(100vw - 20px));padding:15px 18px 16px;pointer-events:none;background:#0c0906;color:#fbf0d2;font-size:16px;line-height:1.4;box-shadow:0 0 0 1.5px #e8b95a,0 0 0 5px #0c0906,0 0 0 6px #e8b95a88,0 18px 46px #000c;color-scheme:dark}
+#details::before{content:"";position:absolute;width:13px;height:13px;background:#e8b95a;transform:rotate(45deg);display:none;z-index:-1}
+#details[data-side=right]::before{display:block;left:-8px;top:calc(var(--py) - 6px)}#details[data-side=left]::before{display:block;right:-8px;top:calc(var(--py) - 6px)}
+#details[data-side=under]::before{display:block;top:-8px;left:calc(var(--px) - 6px)}#details[data-side=over]::before{display:block;bottom:-8px;left:calc(var(--px) - 6px)}
+#details .name{display:block;font:400 23px/1.12 Limelight,serif;color:#ffd98a;text-wrap:balance}
+#details p{margin-top:7px}#details .when{margin-top:4px;font-weight:600;color:#f3dcae}
+#details .mood{display:flex;flex-wrap:wrap;gap:6px}#details .mood span{border:1px solid #e8b95a99;border-radius:99px;padding:1px 11px;font-size:15px;font-weight:500}
+#details .again,#details .all,#details .shut{display:none}
+.telling .poster{outline:3px solid #ffd98a}.telling .poster .poster{outline:0}.grid.many>.telling{content-visibility:visible}
+/* after a touch, the card is there to be touched too: anywhere on it opens the film, and the cross puts it away */
+#details.touched{pointer-events:auto;width:min(380px,calc(100vw - 20px));font-size:15.5px;line-height:1.35;padding:12px 15px 12px}
+#details.touched .name{padding-inline-end:38px}#details.touched .again{display:block;font-weight:600;color:#ffd98a;text-decoration:underline;text-underline-offset:4px}
+#details.touched .all{display:block;position:absolute;inset:0}#details.touched .shut{display:block;position:absolute;top:0;right:0;width:46px;height:46px;border:0;background:none;color:#ffe9b8;font-size:18px;line-height:1}
+@media(prefers-reduced-motion:no-preference){#details{animation:details .16s ease-out}@keyframes details{from{opacity:0}}}
+@media(forced-colors:active){#details{border:2px solid}}
