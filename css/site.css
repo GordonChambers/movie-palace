@@ -64,7 +64,7 @@ main:focus,h1:focus{outline:none}
 .real>img.here{opacity:1}.real>img.whole{object-fit:contain;background:var(--c)}
 /* a trailer's picture set into the painted poster, whole and with YouTube named under it */
 .still>span{position:absolute;inset:var(--y) 0 auto;opacity:0;transition:opacity .35s}
-.still.here>span{opacity:1}.still.here .emb{opacity:0}
+.still.here>span{opacity:1}.real>img.now,.still.now>span{transition:none}.still.here .emb{opacity:0}
 .still img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-block:1.5px solid var(--a)}
 .still i{position:absolute;top:100%;right:0;font:500 11px/15px Jost,sans-serif;padding:0 7px 1px;background:var(--c);color:var(--a)}
 .film .still i{font-size:13px;line-height:19px}

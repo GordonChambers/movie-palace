@@ -117,12 +117,14 @@ function building(block, tag) {
 const house = building($('#block'), 'button');
 
 /* ---------- opening the doors ---------- */
-const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+const KIT = ['js/three.min.js?v=20261231d', 'js/hotel.js?v=20261231d'];   /* fetched side by side, run in this order */
+const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.async = false; s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
 let seen = true; const wake = () => { if (solid) HOTEL.awake = shown && (seen || HOTEL.busy); };
 async function open() {
+  const kit = Promise.all(KIT.map(script)); kit.catch(() => {});
   await Promise.race([Promise.all(['Limelight', ...new Set(Object.values(FACE))].map(f => document.fonts.load(`40px "${f}"`).catch(() => {}))), new Promise(r => setTimeout(r, 2500))]);
   try {
-    await script('js/three.min.js?v=20261231d'); await script('js/hotel.js?v=20261231d');
+    await kit;
     await HOTEL.open($('#view'), $('#gap'), news); solid = true; new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe($('#foyer'));
   } catch (e) { console.warn('No 3D here, so the lobby is a picture.', e); hotel.classList.add('flat'); $$('#view canvas').forEach(c => c.remove()); }
   hotel.classList.add('ready'); wake(); if (shown) fill();
@@ -131,7 +133,8 @@ const bar = $('.bar'), measureBar = () => document.documentElement.style.setProp
 new ResizeObserver(measureBar).observe(bar); measureBar();
 const off = () => document.body.classList.toggle('off', shown && scrollY > 60); addEventListener('scroll', off, { passive: true });
 return {
-  building, glow, fill, goHome,
+  building, glow, fill, goHome, kit: KIT,
+  get opened() { return !!opened; },
   get place() { return floorNow; },
   show(words, fresh) { shown = true; hotel.hidden = false; if (fresh) reset(); off(); fill(words); opened ||= open(); if (solid) HOTEL.measure(); wake(); house.size(); },
   hide() { if (!shown) return; shown = false; typed = null; hotel.hidden = true; if (MUSIC && $('#tune').getAttribute('aria-pressed') === 'true') { MUSIC.toggle(); $('#tune').setAttribute('aria-pressed', false); } wake(); document.body.classList.remove('off'); },

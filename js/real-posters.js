@@ -28,14 +28,15 @@ const credit = f => {
 };
 
 /* Image events don't bubble, so listen on the way down. */
-document.addEventListener('load', e => {
-  const i = e.target;
-  if (i.matches?.('.still img')) return i.naturalWidth > 120 ? i.closest('.still').classList.add('here') : another(i);
+document.addEventListener('load', e => settle(e.target), true);
+/* Puts a loaded picture up. js/ahead.js passes its own copy as size when it has the picture before the page does. */
+function settle(i, size = i) {
+  if (i.matches?.('.still img')) return size.naturalWidth > 120 ? i.closest('.still').classList.add('here') : another(i);
   if (!i.matches?.('.real img')) return;
-  const shape = i.naturalWidth / i.naturalHeight;
+  const shape = size.naturalWidth / size.naturalHeight;
   if (shape < .6 || shape > .8) i.classList.add('whole');
   i.classList.add('here');
-}, true);
+}
 document.addEventListener('error', e => {
   if (e.target.matches?.('.still img')) return another(e.target);
   if (!e.target.matches?.('.real img')) return;
