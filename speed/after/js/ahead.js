@@ -16,14 +16,15 @@
   };
 
   /* ---------- pictures ---------- */
-  const held = new Map(), line = []; let ready = false, going = 0, spent = 0;
-  const LIMIT = net?.type === 'cellular' || matchMedia('(hover:none)').matches ? 1000 : 2500;   /* KB loaded on a guess in one visit. A poster is about 100, a trailer's picture 12 */
+  const held = new Map(), line = []; let ready = false, going = 0, asked = 0, spent = 0;
+  const LIMIT = net?.type === 'cellular' || matchMedia('(hover:none)').matches ? 1000 : 2000;   /* KB loaded on a guess in one visit. A poster is about 100, a trailer's picture 12 */
   const srcOf = f => realPoster(f)?.src || (stills && still(f) ? stillSrc(still(f)) : '');
-  function hold(src, first) {
-    if (!src || held.has(src)) return false; const i = new Image(); held.set(src, i); i.decoding = 'async'; i.fetchPriority = first ? 'high' : 'low';
-    going++; i.onload = i.onerror = () => { going--; next(); }; i.src = src; return true;
+  /* rank 0: a guess. 1: behind a link someone is pointing at, which goes ahead of every guess. 2: the first thing they'd see there. */
+  function hold(src, rank = 0) {
+    if (!src || held.has(src)) return false; const i = new Image(); held.set(src, i); i.decoding = 'async'; i.fetchPriority = rank > 1 ? 'high' : rank ? 'auto' : 'low';
+    going++; if (rank) asked++; i.onload = i.onerror = () => { going--; if (rank) asked--; next(); }; i.src = src; return true;
   }
-  const next = () => { while (ready && going < 4 && line.length && spent < LIMIT) { const f = line.shift(), src = srcOf(f); if (hold(src)) spent += realPoster(f) ? 100 : 12; } };
+  const next = () => { while (ready && !asked && going < 4 && line.length && spent < LIMIT) { const f = line.shift(), src = srcOf(f); if (hold(src)) spent += realPoster(f) ? 100 : 12; } };
   /* Whatever has been shown once is held as well, so going back is just as quick. */
   document.addEventListener('load', e => { const i = e.target; if (i.matches?.(PIC) && i.naturalWidth > 120) hold(i.getAttribute('src')); }, true);
   /* A picture that's already here goes straight up with the page, with no painted poster first and no fade. */
@@ -52,7 +53,7 @@
   /* ---------- pointing at a link ---------- */
   const point = a => {
     if (saving()) return; const h = key(a); if (!h || h === 'home') return hotel();
-    const l = behind(h); (slow() ? l.slice(0, 1) : l).forEach((f, i) => hold(srcOf(f), !i));
+    const l = behind(h); (slow() ? l.slice(0, 1) : l).forEach((f, i) => hold(srcOf(f), i ? 1 : 2));
   };
   let over, wait; const linkOf = e => e.target.closest?.(LINK);
   document.addEventListener('pointerover', e => { const a = linkOf(e); if (a === over) return; over = a; clearTimeout(wait); if (a && e.pointerType !== 'touch') wait = setTimeout(point, 60, a); }, { passive: true });
