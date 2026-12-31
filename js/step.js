@@ -155,7 +155,7 @@ function board() {
   w = innerWidth; h = innerHeight; m = max(w, h); cx = w / 2; cy = h * .42; const k = min(devicePixelRatio || 1, 1.5, Math.sqrt(2.6e6 / (w * h))); c.width = w * k; c.height = h * k; g = c.getContext('2d'); g.setTransform(c.width / w, 0, 0, c.height / h, 0, 0);
 }
 const wipe = () => { g.setTransform(c.width / w, 0, 0, c.height / h, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, w, h); };
-let clock = 0; const play = (ms, f) => new Promise((ok, no) => { let k = 0, last; const next = now => { try { const dt = min(170, now - (last ?? now - 16)) * speed; last = now; k += dt; clock += dt / 1000; wipe(); f(min(1, k / ms)); if (k < ms) requestAnimationFrame(next); else ok(); } catch (e) { no(e); } }; requestAnimationFrame(next); });
+let clock = 0; const play = (ms, f) => new Promise((ok, no) => { let k = 0, last; const next = now => { try { const dt = min(400, now - (last ?? now - 16)) * speed; last = now; k += dt; clock += dt / 1000; wipe(); f(min(1, k / ms)); if (k < ms) requestAnimationFrame(next); else ok(); } catch (e) { no(e); } }; requestAnimationFrame(next); });
 const hurry = () => { speed = 3.5; };
 /* move(u) walks you forward, swap() changes the page while the screen is full. */
 async function go(id, move, swap) {

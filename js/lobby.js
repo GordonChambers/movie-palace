@@ -132,13 +132,13 @@ function building(block, tag) {
 const house = building($('#block'), 'button');
 
 /* ---------- opening the doors ---------- */
-const KIT = ['js/three.min.js?v=20261231d', 'js/hotel.js?v=20261231d'];   /* fetched side by side, run in this order */
+const KIT = ['js/three.min.js?v=20261231d', 'js/hotel.js?v=20261231h'];   /* fetched side by side, run in this order */
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.async = false; s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
 let seen = true; const wake = () => { if (solid) HOTEL.awake = shown && (seen || HOTEL.busy); };
 async function open() {
   const kit = Promise.all(KIT.map(script)); kit.catch(() => {});
   await Promise.race([Promise.all(['Limelight', ...new Set(Object.values(FACE))].map(f => document.fonts.load(`40px "${f}"`).catch(() => {}))), new Promise(r => setTimeout(r, 2500))]);
-  script('js/step.js?v=20261231d').catch(() => {});
+  script('js/step.js?v=20261231h').catch(() => {});
   try {
     await kit;
     await HOTEL.open($('#view'), $('#gap'), news); solid = true; new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe($('#foyer'));
