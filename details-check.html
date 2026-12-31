@@ -22,11 +22,11 @@ async function geo(w,h,hash_,sel,by){
 async function run(){
   if(q.get('pose')){const [w,h,ha,sel,i,by,block]=q.get('pose').split(',');out.hidden=true;await open(+w,+h,ha);const a=links(sel)[+i];a.scrollIntoView({block:block||'center',inline:'center',behavior:'instant'});await sleep(1500);by==='mouse'?mouse(a):tap(a);await sleep(600);out.textContent='posed';return}
   const T=['touch'],P=[[390,664],[360,560],[844,390],[768,1024]];
-  if(q.get('t')!=='b'){for(const [w,h] of P)for(const [ha,s] of [['films','main'],['room-noir','main .shelf'],['film-laura','main'],['eras','main'],['evening','.bills'],['home','#cases'],['search','main']])if(ha!=='search')await geo(w,h,ha,s,'touch');}
+  if(!['b','c'].includes(q.get('t'))){for(const [w,h] of P)for(const [ha,s] of [['films','main'],['room-noir','main .shelf'],['film-laura','main'],['eras','main'],['evening','.bills'],['home','#cases'],['search','main']])if(ha!=='search')await geo(w,h,ha,s,'touch');}
   if(q.get('t')!=='a'){
-  for(const [w,h] of [[1280,720],[1920,1000],[1024,700]])for(const [ha,s] of [['films','main'],['film-laura','main'],['eras','main']])await geo(w,h,ha,s,'mouse');
+  if(q.get('t')!=='c')for(const [w,h] of [[1280,720],[1920,1000],[1024,700]])for(const [ha,s] of [['films','main'],['film-laura','main'],['eras','main']])await geo(w,h,ha,s,'mouse');
   /* behaviour, touch */
-  await open(390,664,'films');let L=links('main'),a=L[4],b=L[8];a.scrollIntoView({block:'center',behavior:'instant'});await sleep(100);
+  await open(390,664,'films');let L=links('main'),a=L[4],b=L[5];a.scrollIntoView({block:'center',behavior:'instant'});await sleep(100);
   tap(a);ok('first touch shows, stays on page',film()===idOf(a)&&hash()==='#films');ok('reader told',D.querySelector('p.vh[role=status]').textContent.length>80);
   tap(b);await sleep(20);ok('touch on another film swaps',film()===idOf(b)||!b.getBoundingClientRect().height,film());
   tap(D.querySelector('main h1'));L=links('main');

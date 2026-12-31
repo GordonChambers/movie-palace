@@ -2,9 +2,9 @@
    when the keyboard reaches one, or on the first touch. The second touch, or a click, opens the film's page.
    This file finds film posters by their links (#film-...), so a new page needs nothing extra. It loads nothing. */
 (() => {
-const ALREADY = '.got,.wl,.hints,.prog';   /* these say it beside the poster, so there one touch still opens the film */
-const film = a => a && FILM[a.getAttribute('href').slice(6)], zone = a => a.closest('.pinned,.prog li') || a;
-const linkOf = t => { const a = t.closest?.('a[href^="#film-"]') || (t.closest?.('.pinned') || t.closest?.('.prog li:not(.gap)'))?.querySelector('a[href^="#film-"]'); return a && film(a) && zone(a).querySelector('.poster') ? a : null; };
+const ALREADY = '.got,.wl,.hints';   /* these say it beside the poster, so there one touch still opens the film */
+const film = a => a && FILM[a.getAttribute('href').slice(6)], zone = a => a.closest('.pinned') || a;
+const linkOf = t => { const a = t.closest?.('a[href^="#film-"]') || t.closest?.('.pinned')?.querySelector('a[href^="#film-"]'); return a && film(a) && zone(a).querySelector('.poster') ? a : null; };
 
 /* ---------- the card ---------- */
 const box = document.createElement('div'); box.id = 'details'; box.hidden = true;
