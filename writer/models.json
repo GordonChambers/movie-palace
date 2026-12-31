@@ -1,0 +1,18 @@
+{
+  "about": "The models to try. Change this list freely. id is the name on OpenRouter; in and out are US dollars per million tokens, from OpenRouter's model pages on 30 and 31 December 2026, and are only a fallback: each run reads the live prices. ceiling is the most a run may pay per million tokens, so a busy cheap host can't be swapped for a dear one. Set on to false to skip a model.",
+  "models": [
+    { "id": "deepseek/deepseek-v4.1-flash-1214", "name": "DeepSeek V4.1 Flash", "in": 0.028, "out": 0.15, "ceiling": { "in": 0.2, "out": 0.8 }, "on": true },
+    { "id": "moonshotai/kimi-k3.2-flash", "name": "Kimi K3.2 Flash", "in": 0.3, "out": 1.2, "ceiling": { "in": 0.4, "out": 1.6 }, "on": true },
+    { "id": "z-ai/glm-5.4", "name": "Z.ai GLM 5.4", "in": 0.24, "out": 2, "ceiling": { "in": 1.5, "out": 4.5 }, "on": true },
+    { "id": "z-ai/glm-5.3-flash", "name": "Z.ai GLM 5.3 Flash", "in": 0.042, "out": 0.184, "ceiling": { "in": 0.2, "out": 0.6 }, "on": true },
+    { "id": "x-ai/grok-4.3", "name": "Grok 4.3", "in": 1.25, "out": 2.5, "ceiling": { "in": 1.5, "out": 3 }, "on": true },
+    { "id": "x-ai/grok-4.7", "name": "Grok 4.7", "in": 2, "out": 6, "ceiling": { "in": 2.5, "out": 7 }, "on": false },
+    { "id": "google/gemini-3.5-flash-lite", "name": "Gemini 3.5 Flash Lite", "in": 0.3, "out": 2.5, "ceiling": { "in": 0.4, "out": 3 }, "on": true },
+    { "id": "mistralai/mistral-large-4-0", "name": "Mistral Large 4", "in": 0.7, "out": 2.1, "ceiling": { "in": 0.9, "out": 2.6 }, "on": true }
+  ],
+  "draftWith": "deepseek/deepseek-v4.1-flash-1214",
+  "thinking": "low",
+  "maxSpend": 1,
+  "testFilms": ["double-indemnity", "psycho", "the-castle", "spirited-away", "high-noon", "alien", "city-of-god", "singin-in-the-rain", "brief-encounter", "the-sting"],
+  "examples": ["the-big-sleep", "stagecoach", "arrival", "parasite"]
+}
