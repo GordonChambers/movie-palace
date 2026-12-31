@@ -13,7 +13,8 @@ const IRIS = (() => {
   const show = on => { el.hidden = !on; document.body.classList.toggle('irised', on); };
   function run(to, ms, ease, then, lead = 0) {
     cancelAnimationFrame(frame); const from = r; let t0 = performance.now(); paint(); show(true);
-    const step = now => { if (lead-- > 0) { t0 = now; frame = requestAnimationFrame(step); return; } const t = Math.min(1, Math.max(0, (now - t0) / ms)); r = from + (to - from) * ease(t); paint(); if (t < 1) frame = requestAnimationFrame(step); else then(); };
+    const step = () => { const now = performance.now();   /* the frame's own time can run well behind the press */
+      if (lead-- > 0) { t0 = now; frame = requestAnimationFrame(step); return; } const t = Math.min(1, Math.max(0, (now - t0) / ms)); r = from + (to - from) * ease(t); paint(); if (t < 1) frame = requestAnimationFrame(step); else then(); };
     frame = requestAnimationFrame(step);
   }
   /* Closes around a point, or carries on if it's closing already. */
