@@ -12,7 +12,7 @@
     { "id": "anthropic/claude-haiku-5.5", "name": "Claude Haiku 5.5", "in": 0.1, "out": 0.5, "ceiling": { "in": 0.12, "out": 0.6 }, "on": true },
     { "id": "anthropic/claude-sonnet-5.6", "name": "Claude Sonnet 5.6", "in": 2, "out": 10, "ceiling": { "in": 2.3, "out": 11.5 }, "on": false }
   ],
-  "draftWith": "deepseek/deepseek-v4.1-flash-1214",
+  "draftWith": "anthropic/claude-sonnet-5.6",
   "thinking": "low",
   "maxSpend": 1,
   "contact": "",
