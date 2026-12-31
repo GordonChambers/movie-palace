@@ -5,7 +5,8 @@ const NS = 'http://www.w3.org/2000/svg', INK = '#1d1511', PI = Math.PI;
 const $ = (s, r = document) => r.querySelector(s), rnd = (a, b) => a + Math.random() * (b - a), pick = l => l[Math.random() * l.length | 0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const still = matchMedia('(prefers-reduced-motion:reduce)'), sin = Math.sin, cos = Math.cos;
 let on = true; try { on = localStorage.getItem('argent-stick') !== 'off'; } catch {}
-const fat = m => m.replace(/stroke-width="([\d.]+)"/g, (_, w) => `stroke-width="${+w + 5.5}"`);
+const EDGE = 2.6;   /* the cream outline round him, his visitors and their props: both sides together */
+const fat = m => m.replace(/stroke-width="([\d.]+)"/g, (_, w) => `stroke-width="${+w + EDGE}"`);
 const el = (tag, at = {}, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into?.append(e); return e; };
 const svg = el('svg', { id: 'stick', 'aria-hidden': 'true' }), sets = el('g', {}, svg), extras = el('g', {}, svg), lead = el('g', {}, svg), front = el('g', {}, svg);
 document.body.append(svg);
@@ -23,7 +24,7 @@ class Fig {
     this.halo = L(this.g); this.halo.setAttribute('class', 'halo');
     const parts = g => ({ back: L(g), legsE: el('path', { fill: 'none', stroke: INK }, g), farE: el('path', { fill: 'none', stroke: INK }, g), legs: el('path', { fill: 'none' }, g), farArm: el('path', { fill: 'none' }, g), spine: el('path', { fill: 'none' }, g), body: L(g), headG: L(g) });
     this.h = parts(this.halo); this.m = parts(this.g);
-    for (const s of [this.h, this.m]) { s.skull = el('circle', { r: 11, 'stroke-width': s === this.h ? 8 : 2.4 }, s.headG); s.look = L(s.headG); s.face = L(s.headG); s.hat = L(s.headG); }
+    for (const s of [this.h, this.m]) { s.skull = el('circle', { r: 11, 'stroke-width': s === this.h ? 2.4 + EDGE : 2.4 }, s.headG); s.look = L(s.headG); s.face = L(s.headG); s.hat = L(s.headG); }
     this.m.eyeL = el('ellipse', { rx: 1.5, ry: 2, fill: INK }, this.m.look); this.m.eyeR = el('ellipse', { rx: 1.5, ry: 2, fill: INK }, this.m.look); this.m.mouth = el('path', { fill: 'none', stroke: INK, 'stroke-width': 1.8, 'stroke-linecap': 'round' }, this.m.look);
     for (const s of [this.h, this.m]) { const g = s === this.h ? this.halo : this.g; s.nearE = el('path', { fill: 'none', stroke: INK }, g); s.nearArm = el('path', { fill: 'none' }, g); s.hand = L(g); }
     this.wear(outfit); this.set(this.goal());
@@ -37,7 +38,8 @@ class Fig {
     const w = this.w, th = 4.4 * (w.thick || 1), arm = w.arm || INK, leg = w.leg || INK, set = (e, c, x) => { e.setAttribute('stroke', c); e.setAttribute('stroke-width', x); };
     this.m.skull.setAttribute('fill', w.skin || '#fff6e2'); this.m.skull.setAttribute('stroke', INK);
     set(this.m.farArm, arm, th); set(this.m.nearArm, arm, th); set(this.m.legs, leg, th); set(this.m.spine, INK, 4.4);
-    for (const e of ['farArm', 'nearArm', 'legs', 'spine']) set(this.h[e], '#fff8e6', th + 6);
+    const rim = c => th + (c === INK || w.sheet ? 0 : 2.4) + EDGE;   /* coloured sleeves and trousers have an ink line of their own to clear */
+    for (const [e, c] of [['farArm', arm], ['nearArm', arm], ['legs', leg], ['spine', INK]]) set(this.h[e], '#fff8e6', rim(c));
     for (const [e, c] of [['farE', arm], ['nearE', arm], ['legsE', leg]]) { set(this.m[e], INK, th + 2.4); this.m[e].style.display = c === INK || w.sheet ? 'none' : ''; this.h[e].style.display = 'none'; }
     const hide = w.sheet ? 'none' : ''; for (const s of [this.h, this.m]) for (const e of ['headG', 'farArm', 'nearArm', 'spine']) s[e].style.display = hide;
   }
@@ -69,7 +71,7 @@ class Fig {
     for (const s of [this.h, this.m]) {
       const far = line(['neck', 'elL', 'haL']), near = line(['neck', 'elR', 'haR']); s.legs.setAttribute('d', legs + shoes); s.farArm.setAttribute('d', far); s.nearArm.setAttribute('d', near);
       if (s === this.m) { s.legsE.setAttribute('d', legs + shoes); s.farE.setAttribute('d', far); s.nearE.setAttribute('d', near); for (const e of ['legsE', 'farE', 'nearE']) s[e].style.strokeWidth = parseFloat(s[e].getAttribute('stroke-width')) * S; } s.spine.setAttribute('d', line(['neck', 'hip']));
-      for (const e of ['legs', 'farArm', 'nearArm', 'spine']) s[e].style.strokeWidth = (parseFloat(s[e].getAttribute('stroke-width')) - (s === this.h ? 6 : 0)) * S + (s === this.h ? 6 : 0);
+      for (const e of ['legs', 'farArm', 'nearArm', 'spine']) s[e].style.strokeWidth = (parseFloat(s[e].getAttribute('stroke-width')) - (s === this.h ? EDGE : 0)) * S + (s === this.h ? EDGE : 0);
       const T = `translate(${n(p.neck[0])} ${n(p.neck[1])}) rotate(${deg(torso)}) scale(${(f * S).toFixed(3)} ${S.toFixed(3)})`;
       s.body.setAttribute('transform', T); s.back.setAttribute('transform', T + ` rotate(${clamp(this.sway * f, -40, 40).toFixed(1)})`);
       s.headG.setAttribute('transform', `translate(${n(p.head[0])} ${n(p.head[1])}) rotate(${deg(head)}) scale(${(f * S).toFixed(3)} ${S.toFixed(3)})`);
