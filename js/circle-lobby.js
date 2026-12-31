@@ -134,7 +134,7 @@ function building(block, tag) {
 const house = building($('#block'), 'button');
 
 /* ---------- opening the doors ---------- */
-const KIT = ['js/three.min.js?v=20261231d', 'js/circle-hotel.js?v=1'];   /* fetched side by side, run in this order */
+const KIT = ['js/three.min.js?v=20261231d', 'js/circle-hotel.js?v=2'];   /* fetched side by side, run in this order */
 const script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.async = false; s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
 let seen = true; const wake = () => { if (solid) HOTEL.awake = shown && (seen || HOTEL.busy); };
 async function open() {
@@ -144,7 +144,7 @@ async function open() {
   try {
     await kit;
     await HOTEL.open($('#view'), $('#gap'), news); solid = true; new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }).observe($('#foyer'));
-  } catch (e) { console.warn('No 3D here, so the lobby is a picture.', e); hotel.classList.add('flat'); $$('#view canvas').forEach(c => c.remove()); }
+  } catch (e) { document.getElementById('log').textContent += 'no 3D: ' + e.message + '\n'; hotel.classList.add('flat'); $$('#view canvas').forEach(c => c.remove()); }
   hotel.classList.add('ready'); wake(); if (shown) fill();
 }
 const bar = $('.bar'), measureBar = () => document.documentElement.style.setProperty('--bar', bar.offsetHeight + 'px');
