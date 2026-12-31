@@ -6,7 +6,7 @@
   const go = async h => { location.hash = h; await sleep(1300); };
   const mid = el => { el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); return [Math.max(5, b.left + b.width / 2), b.top + b.height / 2]; };
   async function press(name, q, how, want) {
-    const el = document.querySelector(q); if (!el) return say('MISSING ' + name); const [x, y] = mid(el); await sleep(250); const h = at(), t = performance.now(), log = [], note = k => log.push(`${k} ${Math.round(performance.now() - t)}ms r${IRIS.r}`);
+    const el = document.querySelector(q); if (!el) return say('MISSING ' + name); const [x, y] = mid(el); await sleep(250); const h = at(), t = performance.now(), log = [], f0 = IRIS.frames, note = k => log.push(`${k} ${Math.round(performance.now() - t)}ms r${IRIS.r} f${IRIS.frames - f0}`);
     ev(el, 'pointerdown', x, y, how); await sleep(40); note('down'); await sleep(how.hold || 60); note('held');
     if (how.move) { ev(el, 'pointermove', x + 30, y, how); } if (how.cancel) ev(el, 'pointercancel', x, y, how);
     if (how.elsewhere) ev(document.body, 'pointerup', 3, 300, how); else if (!how.cancel) { ev(el, 'pointerup', x, y, how); if (!how.move && !how.button) ev(el, 'click', x, y, how); }

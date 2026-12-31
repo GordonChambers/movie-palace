@@ -2,11 +2,14 @@
    is already on its way when they let go, and the page changes as soon as it shuts. If the press turns into a scroll or
    a drag, or is let go somewhere else, the circle opens again and nothing happens. js/app.js turns the page. */
 const IRIS = (() => {
-  const SHUT = 340, OPEN = 460, BACK = 180, BLACK = '#050505';
+  const SHUT = 340, OPEN = 460, BACK = 180;
   const el = document.createElement('div'); el.id = 'iris'; el.hidden = true; el.setAttribute('aria-hidden', 'true'); document.body.append(el);
-  let r = 0, x = 0, y = 0, frame = 0, doing = '', shut = null, press = null, wait;   /* doing: closing, shut, opening or '' for out of the way */
+  let r = 0, x = 0, y = 0, frame = 0, doing = '', shut = null, press = null, wait, frames = 0;   /* doing: closing, shut, opening or '' for out of the way */
   const size = () => [document.documentElement.clientWidth, innerHeight], reach = () => { const [w, h] = size(); return Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 2; };
-  const paint = () => { el.style.background = r <= 0 ? BLACK : `radial-gradient(circle at ${x}px ${y}px,#0000 ${r.toFixed(1)}px,${BLACK} ${(r + 1).toFixed(1)}px)`; };
+  const paint = () => {   /* all black, with a round hole cut out of it */
+    const [w, h] = size(), q = r.toFixed(1), d = (2 * r).toFixed(1); frames++;
+    el.style.clipPath = r < .5 ? 'none' : `path(evenodd,"M0 0H${w + 40}V${h + 200}H0zM${(x - r).toFixed(1)} ${y.toFixed(1)}a${q} ${q} 0 1 0 ${d} 0a${q} ${q} 0 1 0 -${d} 0z")`;
+  };
   const show = on => { el.hidden = !on; document.body.classList.toggle('irised', on); };
   function run(to, ms, ease, then, lead = 0) {
     cancelAnimationFrame(frame); const from = r; let t0 = performance.now(); paint(); show(true);
@@ -17,7 +20,7 @@ const IRIS = (() => {
   function close(px, py) {
     if (shut) return shut.done; if (doing !== 'opening') { x = px; y = py; r = reach(); }
     let ok; const done = new Promise(f => ok = f); shut = { done, ok }; doing = 'closing';
-    run(0, SHUT * Math.max(.3, r / reach()), t => t ** 1.7, () => { doing = 'shut'; ok(true); }); return done;
+    run(0, SHUT * Math.max(.3, r / reach()), t => t ** 1.4, () => { doing = 'shut'; ok(true); }); return done;
   }
   function open(ms = OPEN, middle = true) {
     shut?.ok(false); shut = null; doing = 'opening'; if (middle) { const [w, h] = size(); x = w / 2; y = h * .42; r = 0; }
@@ -53,5 +56,5 @@ const IRIS = (() => {
   }, true);
   for (const ev of ['pointercancel', 'dragstart', 'contextmenu', 'blur']) addEventListener(ev, letGo, true);
   addEventListener('scroll', e => { if (!press?.up) letGo(); }, { capture: true, passive: true }); document.addEventListener('visibilitychange', letGo);
-  return { turn, clear, get r() { return doing ? Math.round(r) : -1; }, get doing() { return doing; } };
+  return { turn, clear, get r() { return doing ? Math.round(r) : -1; }, get doing() { return doing; }, get frames() { return frames; } };
 })();

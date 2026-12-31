@@ -281,7 +281,7 @@ footer h2{font:400 26px/1.1 "Limelight",serif;margin-bottom:8px}
 @keyframes swell{to{transform:translateX(-80px)}}@keyframes trees{to{transform:translateX(-132px)}}@keyframes ties{to{transform:translateX(-34px)}}@keyframes rattle{to{transform:translateY(1.4px)}}
 @keyframes petals{from{transform:translate(40px,-60px)}to{transform:translate(-60px,90px)}}@keyframes pop{from{transform:scale(.9) rotate(-2deg);opacity:0}}@keyframes drop{from{transform:translateY(-.7em) rotate(-4deg);opacity:0}}@keyframes zap{0%,40%{filter:invert(1)}20%,60%,100%{filter:none}}
 /* iris out, iris in */
-#iris{position:fixed;inset:0;z-index:29;pointer-events:none}#iris[hidden]{display:none}
+#iris{position:fixed;inset:0;z-index:29;pointer-events:none;background:#050505;will-change:clip-path}#iris[hidden]{display:none}
 /* while it's closing, everything but the stickman goes with the page */
 .irised .screened .trailer{z-index:auto}.irised #details{z-index:28}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.z{transform:none}.card:hover{transform:none}}
