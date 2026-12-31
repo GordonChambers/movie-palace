@@ -38,7 +38,10 @@
   function behind(h) {
     const [a, ...b] = h.split('-'), id = b.join('-');
     if (a === 'film') return FILM[id] ? [FILM[id], ...like(FILM[id]).slice(0, 6).map(x => x.g), ...waysOut(FILM[id]).filter(Boolean).map(x => x.g)] : [];
-    if (a === 'room') { const r = ROOM[id]; return r ? [...new Set([...r.shelves.flatMap(s => r.films.filter(s[2])), ...r.films])].slice(0, 12) : []; }
+    if (a === 'room') {
+      const r = ROOM[id]; if (!r) return []; const rows = r.shelves.map(s => r.films.filter(s[2]));   /* the top two shelves side by side, as they come into view */
+      return [...new Set([...[0, 1, 2, 3, 4, 5].flatMap(i => rows.slice(0, 2).map(l => l[i])), ...rows.flat(), ...r.films])].filter(Boolean).slice(0, 12);
+    }
     if (TERM[h]) return [...TERM[h].films].sort((x, y) => y.mood.length + y.look.length - x.mood.length - x.look.length).slice(0, 12);
     return h === 'films' ? FILMS.slice(0, 12) : [];
   }
