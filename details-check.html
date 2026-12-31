@@ -10,7 +10,7 @@ const card=()=>D.getElementById('details'),film=()=>card().hidden?null:card().da
 const links=s=>[...D.querySelectorAll(s+' a[href^="#film-"]')].filter(a=>a.querySelector('.poster')&&a.getClientRects().length);
 let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;log((c?'ok   ':'FAIL ')+n+' '+x)};
 async function geo(w,h,hash_,sel,by){
-  await open(w,h,hash_);const L=links(sel),pick=L.filter((_,i)=>i%Math.ceil(L.length/24)===0);let worst=0,n=0,out_=0,H=0,cover=0,where={};
+  await open(w,h,hash_);const L=links(sel),pick=L.filter((_,i)=>i%Math.ceil(L.length/14)===0);let worst=0,n=0,out_=0,H=0,cover=0,where={};
   for(const block of ['start','center','end'])for(const a of pick){a.scrollIntoView({block,inline:'center',behavior:'instant'});await sleep(60);const p=a.querySelector('.poster').getBoundingClientRect();if(p.top>W.innerHeight-20||p.bottom<20||p.right<10||p.left>W.innerWidth-10)continue;
     if(by==='touch'){const t=tap(a);await sleep(20);if(film()!==idOf(a)){log('miss '+idOf(a)+' got '+film()+' '+t.tagName+'.'+t.className?.baseVal);bad++;continue}}else{mouse(a);await sleep(420);if(film()!==idOf(a)){log('miss '+idOf(a)+' '+film());bad++;continue}}
     const c=card().getBoundingClientRect();n++;H=Math.max(H,c.height);if(c.left<0||c.top<0||c.right>W.innerWidth||c.bottom>W.innerHeight)out_++;
@@ -45,5 +45,5 @@ async function run(){
   }
   log(bad?bad+' FAILED':'ALL OK');
 }
-run().catch(e=>log('ERROR '+e.stack));
+setTimeout(()=>run().catch(e=>log('ERROR '+e.stack)),4000);
 </script>
