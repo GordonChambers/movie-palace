@@ -175,9 +175,8 @@ let first = true, px = innerWidth / 2, py = innerHeight / 2;
 addEventListener('pointerdown', e => { px = e.clientX; py = e.clientY; }, true);
 function turnPage() {
   const swap = () => { draw(); scrollTo(0, 0); if (!first) (main.hidden ? $('#hotel h1') : $('h1', main) || main).focus({ preventScroll: true }); first = false; };
-  if (first || !document.startViewTransition || calm() || self.STEP?.on) return swap();
-  const s = document.documentElement.style; s.setProperty('--ix', px + 'px'); s.setProperty('--iy', py + 'px');
-  try { const v = document.startViewTransition(swap); v.ready.catch(() => {}); v.finished.catch(() => {}); } catch { swap(); }
+  if (first || calm() || document.hidden || self.STEP?.on) { IRIS.clear(); return swap(); }
+  IRIS.turn(swap, px, py);   /* the circle, which may have started at the press */
 }
 function go(h) { if (at() === h) turnPage(); else location.hash = h; }
 addEventListener('hashchange', turnPage);

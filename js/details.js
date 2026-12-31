@@ -73,6 +73,10 @@ document.addEventListener('focusin', e => {
 document.addEventListener('focusout', e => { const a = linkOf(e.target); if (a && e.target === a) { a.removeAttribute('aria-describedby'); if (how === 'keys' || !on) hide(), clearTimeout(timer); } });
 addEventListener('keydown', e => { down = {}; if (e.key === 'Escape' && on) { hide(); e.stopPropagation(); } }, true);
 
+/* Whether a touch here would only show the card. js/iris.js asks too, so the page doesn't start closing for one. */
+const first = (a, by) => (by === 'touch' || by === 'pen') && on !== a && !a.closest(ALREADY);
+self.DETAILS = { first: (a, by) => { const f = a.matches('a') && linkOf(a); return !!f && first(f, by); } };
+
 /* Touch. A swipe never gets here, because a browser sends no click for one. */
 let down = {};
 addEventListener('pointerdown', e => { down = { type: e.pointerType, x: e.clientX, y: e.clientY, at: performance.now() }; if (e.pointerType === 'mouse') clearTimeout(timer); }, true);
@@ -80,7 +84,7 @@ addEventListener('click', e => {
   if (e.target === all) return hide(); if (e.target.closest?.('#details .shut')) { const a = on; hide(); return a?.focus({ preventScroll: true, focusVisible: false }); }
   const a = e.target.closest?.('a') && linkOf(e.target); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
   const by = e.pointerType || (performance.now() - down.at < 1500 ? down.type : '');
-  if (by !== 'touch' && by !== 'pen' || on === a || a.closest(ALREADY)) return hide();
+  if (!first(a, by)) return hide();
   e.preventDefault(); show(a, 'touch');
 }, true);
 /* A touch anywhere else puts it away, and still does whatever it was for. */

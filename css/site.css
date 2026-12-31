@@ -281,16 +281,13 @@ footer h2{font:400 26px/1.1 "Limelight",serif;margin-bottom:8px}
 @keyframes swell{to{transform:translateX(-80px)}}@keyframes trees{to{transform:translateX(-132px)}}@keyframes ties{to{transform:translateX(-34px)}}@keyframes rattle{to{transform:translateY(1.4px)}}
 @keyframes petals{from{transform:translate(40px,-60px)}to{transform:translate(-60px,90px)}}@keyframes pop{from{transform:scale(.9) rotate(-2deg);opacity:0}}@keyframes drop{from{transform:translateY(-.7em) rotate(-4deg);opacity:0}}@keyframes zap{0%,40%{filter:invert(1)}20%,60%,100%{filter:none}}
 /* iris out, iris in */
-::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
-::view-transition{background:#050505}
-::view-transition-old(root){animation:shut .34s ease-in both}
-::view-transition-new(root){animation:open .46s .34s ease-out both}
-@keyframes shut{from{clip-path:circle(150% at var(--ix,50%) var(--iy,50%))}to{clip-path:circle(0 at var(--ix,50%) var(--iy,50%))}}
-@keyframes open{from{clip-path:circle(0 at 50% 42%)}to{clip-path:circle(150% at 50% 42%)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.z{transform:none}.card:hover{transform:none}::view-transition-old(root),::view-transition-new(root){animation:none!important}}
+#iris{position:fixed;inset:0;z-index:29;pointer-events:none;background:#050505;will-change:clip-path}#iris[hidden]{display:none}
+/* while it's closing, everything but the stickman goes with the page */
+.irised .screened .trailer{z-index:auto}.irised #details{z-index:28}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.z{transform:none}.card:hover{transform:none}}
 
 /* the stickman */
-#stick{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:30;view-transition-name:stick;user-select:none;-webkit-user-select:none}
+#stick{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:30;user-select:none;-webkit-user-select:none}
 #stick path,#stick circle{stroke-linecap:round;stroke-linejoin:round}
 #stick .hit{stroke:transparent;pointer-events:stroke;cursor:grab;touch-action:none}#stick.held .hit{cursor:grabbing}
 #stick .halo *{stroke:#fff8e6!important;fill:#fff8e6!important}#stick .halo path[fill=none],#stick .halo [fill=none]{fill:none!important}
