@@ -3,7 +3,6 @@
 .bar .brand{font-size:27px}.f-lobby .brand,.gilt .brand{background:var(--gold);-webkit-background-clip:text;background-clip:text;color:#0000;-webkit-text-fill-color:#0000}
 .bar .find{position:relative;flex:0 1 320px}
 footer{background:#060404;border-top:1px solid #d9a54855}footer nav{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:10px}footer nav a{padding:10px 0;min-height:44px}
-.bills .bill{box-shadow:0 0 0 1px #d9a548}
 /* films as you type */
 .hints{position:absolute;top:calc(100% + 6px);right:0;width:max(100%,340px);max-width:calc(100vw - 28px);background:#fbf0d2;color:#1b1206;box-shadow:0 0 0 1.5px #d9a548,0 24px 60px #000c;z-index:40;max-height:min(70vh,520px);overflow-y:auto}
 .hints a{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:7px 12px;text-decoration:none;line-height:1.25;min-height:44px}.hints a b{font-weight:600;display:block}.hints a .poster{border-radius:0}

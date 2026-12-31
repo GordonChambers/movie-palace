@@ -52,7 +52,7 @@ const RAIL = {
   noir: ['detective', 'news', 'burglar'], romcom: ['dressing', 'cupid', 'tails', 'party'], musical: ['tails', 'showgirl', 'usher'], horror: ['vampire', 'ghost', 'mummy'], western: ['cowboy', 'cactus'],
   scifi: ['astronaut', 'robot'], epic: ['pirate', 'gladiator', 'explorer'], suspense: ['news', 'shower', 'detective'], fantasy: ['wizard', 'knight'], heartbreak: ['raincoat', 'jumper', 'ballgown'],
   comedy: ['clown', 'disguise', 'cactus', 'beach'], caper: ['burglar', 'disguise', 'news'],
-  home: ['usher', 'tails', 'showgirl'], rooms: ['usher', 'explorer'], directory: ['professor'], map: ['explorer', 'beach', 'winter'], films: ['filmgoer', 'director'], programme: ['filmgoer', 'pyjamas', 'director'], search: ['detective', 'explorer'], about: ['professor', 'director'],
+  home: ['usher', 'tails', 'showgirl'], rooms: ['usher', 'explorer'], directory: ['professor'], map: ['explorer', 'beach', 'winter'], films: ['filmgoer', 'director'], search: ['detective', 'explorer'], about: ['professor', 'director'],
 };
 
 /* His visitors, drawn standing on 0,0 and facing right. Parts called w1 and w2 swing when they walk. */

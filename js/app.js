@@ -1,7 +1,7 @@
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], main = $('#main');
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('argent-' + k)) ?? d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem('argent-' + k, JSON.stringify(v)); } catch {} };
-let sel = load('marquee', { mood: 'exuberant', night: 'date' }), prog = load('programme', []).filter(id => FILM[id]), query = load('query', ''), start = load('start', '19:30'), stopGame, sort = 'fit';
+let sel = load('marquee', { mood: 'exuberant', night: 'date' }), query = load('query', ''), stopGame, sort = 'fit';
 for (const k in sel) if (!TERM[k + '-' + sel[k]]) delete sel[k];
 const n = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`, hm = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`;
 const names = f => f.look.includes('bw') ? 'black and white' : 'colour';
@@ -16,7 +16,7 @@ const elsewhere = f => {
   const [imdb, rt] = ELSEWHERE[f.id] || [], to = (url, site) => `<a class="btn line" href="${url}" target="_blank" rel="noopener" aria-label="${esc(f.title)} on ${site}">${site}</a>`;
   return imdb || rt ? `<div class="row else"><span>Scores and reviews</span>${imdb ? to(`https://www.imdb.com/title/${imdb}/`, 'IMDb') : ''}${rt ? to(`https://www.rottentomatoes.com/m/${rt}`, 'Rotten Tomatoes') : ''}</div>` : '';
 };
-const addBtn = f => `<button class="btn ${prog.includes(f.id) ? 'line' : ''}" data-add="${f.id}">${prog.includes(f.id) ? 'In my evening' : 'Add to my evening'}</button>`;
+
 const look = v => { const [bg, ink, soft, acc, on] = v.c, s = document.body.style; s.setProperty('--bg', bg); s.setProperty('--ink', ink); s.setProperty('--soft', soft); s.setProperty('--acc', acc); s.setProperty('--on', on); s.setProperty('--face', `"${v.face}"`); const L = lum(bg); document.body.className = (L > .4 ? 'day ' : '') + (v.id === 'gilt' ? 'gilt' : v.id ? 'f-' + v.id : ''); };
 const PALACE = { c: ['#0a0807', '#fbf0d2', '#1e150c', '#e8c06a', '#1b1206'], face: 'Limelight', id: 'gilt' };   /* black and gold, to go with the lobby */
 
@@ -39,7 +39,7 @@ function people(f) {
   return `<dl class="crew"><div class="cast"><dt>Cast</dt><dd>${c.cast.map(one).join('')}</dd></div>${row(many('Director', d), d)}${row(many('Producer', c.producers), c.producers)}${row(many('Writer', c.writers), c.writers)}${c.from ? `<div><dt>Based on</dt><dd><span class="name">${esc(c.from[0].toUpperCase() + c.from.slice(1))}</span></dd></div>` : ''}${row('Music', c.music)}${row('Camera', c.camera)}${row('Editing', c.editing)}</dl>`;
 }
 /* What a game has caught. */
-function catcher(box) { return (f, line) => { box.innerHTML = f ? `<div class="got pop"><a href="#film-${f.id}" tabindex="-1" aria-hidden="true">${art(f)}</a><div><p>${esc(line)}</p><h3>${esc(f.title)}</h3><p>${f.year}. ${esc(f.text)}</p><div class="row"><a class="btn" href="#film-${f.id}">See the film</a>${addBtn(f)}${WISH.button(f)}</div></div></div>` : `<p class="lede pop">${esc(line)}</p>`; }; }
+function catcher(box) { return (f, line) => { box.innerHTML = f ? `<div class="got pop"><a href="#film-${f.id}" tabindex="-1" aria-hidden="true">${art(f)}</a><div><p>${esc(line)}</p><h3>${esc(f.title)}</h3><p>${f.year}. ${esc(f.text)}</p><div class="row"><a class="btn" href="#film-${f.id}">See the film</a>${WISH.button(f)}</div></div></div>` : `<p class="lede pop">${esc(line)}</p>`; }; }
 
 /* ---------- the marquee ---------- */
 const SLOTS = ['mood', 'story', 'place', 'made', 'night'];
@@ -59,16 +59,6 @@ $('#pick').onclick = e => {
   save('marquee', sel); $('#pick').close();
   if (at() === 'home' || !$('h1', main)) { LOBBY.fill(sel); $(`[data-pick="${picking}"]`)?.focus({ preventScroll: true }); } else if (at() === 'films') { draw(); $(`[data-pick="${picking}"]`)?.focus(); }
 };
-
-const BILLS = [
-  ['Con artists in love', 'Nobody in either film is using their real name.', 'trouble-in-paradise', 'the-lady-eve'],
-  ['The same day, twice', 'Two people wake up to yesterday. So will you.', 'groundhog-day', 'palm-springs'],
-  ['Letters to the wrong person', 'One will warm you up. The other is waiting outside.', 'the-shop-around-the-corner', 'letter-from-an-unknown-woman'],
-  ['Big wheels, red desert', 'A lavender bus, then a war rig. Bring water.', 'priscilla', 'fury-road'],
-  ['Maids with a plan', 'Two households that should have checked references.', 'the-handmaiden', 'parasite'],
-  ['The train is the hero', 'Mind the gap between 1926 and 1938.', 'the-general', 'the-lady-vanishes'],
-];
-const bill = ([t, s, a, b]) => `<li class="bill"><a href="#film-${a}" aria-label="${esc(FILM[a].title)}">${art(FILM[a])}</a><a href="#film-${b}" aria-label="${esc(FILM[b].title)}">${art(FILM[b])}</a><div><h3>${t}</h3><p>${s}</p><button data-bill="${a},${b}">Add both</button></div></li>`;
 
 /* ---------- pages ---------- */
 const V = {
@@ -113,7 +103,7 @@ ${ac ? `<h2 style="margin-top:1.6em">Had enough? Cross the hall</h2><div class="
   film(id) {
     const f = FILM[id], face = FACE[f.room[0]]; look(dress(palOf(f), face, f.room[0])); const near = like(f).slice(0, 6), ways = waysOut(f);
     const g = (k, h) => `<div><h3>${h}</h3><div class="chips">${f[k].map(x => chip(TERM[k + '-' + x])).join('')}</div></div>`;
-    main.innerHTML = `<section class="band word film p-${f.comp}" id="hero"><div class="in"><div class="head"><p class="kind"><a href="#room-${f.room[0]}">${ROOM[f.room[0]].name}</a></p><h1 tabindex="-1">${esc(f.title)}</h1><p class="facts">${f.year}. Directed by ${esc(f.director)}. ${hm(f.mins)}, ${names(f)}. ${esc(f.country)}.</p></div><figure>${art(f, true)}${credit(f)}</figure><div class="trailer"></div><div class="body"><p class="lede">${esc(f.text)}</p><p class="tale">${esc(SYNOPSES[f.id])}</p><div class="row">${addBtn(f)}${WISH.button(f)}${REEL.html(f)}</div>${elsewhere(f)}<button class="quiet" data-reel type="button" hidden></button></div></div></section>
+    main.innerHTML = `<section class="band word film p-${f.comp}" id="hero"><div class="in"><div class="head"><p class="kind"><a href="#room-${f.room[0]}">${ROOM[f.room[0]].name}</a></p><h1 tabindex="-1">${esc(f.title)}</h1><p class="facts">${f.year}. Directed by ${esc(f.director)}. ${hm(f.mins)}, ${names(f)}. ${esc(f.country)}.</p></div><figure>${art(f, true)}${credit(f)}</figure><div class="trailer"></div><div class="body"><p class="lede">${esc(f.text)}</p><p class="tale">${esc(SYNOPSES[f.id])}</p><div class="row">${WISH.button(f)}${REEL.html(f)}</div>${elsewhere(f)}<button class="quiet" data-reel type="button" hidden></button></div></div></section>
 <section class="band made"><div class="in"><h2>Who made it</h2>${people(f)}<p class="sub" style="margin-top:22px">Set in ${esc(f.setting.replace(/^(A|An|The) /, m => m.toLowerCase()))}. Credits as listed on <a href="https://en.wikipedia.org/wiki/${f.wiki}" target="_blank" rel="noopener">Wikipedia</a>.</p></div></section>
 <section class="band toy" style="border-top:0"><div class="in"><h2>What it's made of</h2><p class="sub">Tap any of these to find more films with the same thing in them.</p><div class="genes">${g('mood', 'Mood')}${g('story', 'Story')}${g('look', 'Look and sound')}${g('night', 'Good for')}<div><h3>Where and when</h3><div class="chips">${chip(TERM['place-' + f.place[0]])}${chip(TERM['when-' + f.when[0]])}${chip(TERM['made-' + f.made[0]], ' <small>made</small>')}</div></div>${g('room', 'Rooms')}${keywords(f).length ? `<div><h3>Keywords</h3><div class="chips">${keywords(f).map(k => `<button class="chip" data-say="${esc(k)}">${esc(k[0].toUpperCase() + k.slice(1))}</button>`).join('')}</div></div>` : ''}</div></div></section>
 <section class="band"><div class="in"><h2>Closest relatives</h2><p class="sub">Matched on what they have in common, not on who else watched them.</p><div class="like">${near.map(x => WISH.pin(x.g, `<a class="card" href="#film-${x.g.id}">${art(x.g)}<span class="cap"><b>${esc(x.g.title)}</b>${x.g.year}<small>Shares ${x.why.filter(t => t.facet !== 'room').slice(0, 3).map(t => t.name.toLowerCase()).join(', ')}</small></span></a>`)).join('')}</div>
@@ -150,25 +140,14 @@ ${r.heard.length || r.refused.length || r.need?.length ? `<div class="heard"><h3
 ${r.near.length ? `${r.hits.length ? '<h2 style="margin-top:1.6em">Close, but missing something</h2>' : ''}<div class="grid">${r.near.map(f => card(f)).join('')}</div>` : ''}
 <h2 style="margin-top:1.6em">Try saying</h2><div class="chips" style="margin-top:18px">${ex.map(x => `<button class="chip" data-say="${esc(x)}">${esc(x)}</button>`).join('')}</div></div></section>`;
   },
-  evening() {
-    look(PALACE); const l = prog.map(id => FILM[id]); let t = (([h, m]) => h * 60 + +m)(start.split(':')); const clock = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; }, t0 = t;
-    const rows = l.map((f, i) => { const s = t; t += f.mins; const row = `<li>${art(f)}<div><time>${clock(s)}</time><br><b><a href="#film-${f.id}">${esc(f.title)}</a></b><br>${f.year}, ${hm(f.mins)}</div><span class="mini"><button data-mv="${i},-1" aria-label="Move ${esc(f.title)} earlier" ${i ? '' : 'disabled'}>↑</button><button data-mv="${i},1" aria-label="Move ${esc(f.title)} later" ${i < l.length - 1 ? '' : 'disabled'}>↓</button><button data-add="${f.id}" aria-label="Remove ${esc(f.title)}">✕</button></span></li>`; if (i < l.length - 1) t += 15; return row + (i < l.length - 1 ? '<li class="gap">A 15 minute break</li>' : ''); }).join('');
-    main.innerHTML = `<section class="band"><div class="in"><h1 tabindex="-1" style="font-size:clamp(38px,6vw,76px)">My evening</h1><p class="lede" style="margin-top:8px">${l.length ? 'Your films in order, with a start time for each and when you\'ll finish.' : 'Plan a film night. Press “Add to my evening” on any film, and this page works out the start times, the breaks and when you\'ll finish. Or start with one of these pairs.'} Films for another day go on your <a href="#wishlist">wishlist</a>.</p>
-${l.length ? `<div class="prog"><div class="bookl"><h2 style="text-align:center;margin-bottom:12px">The Argent presents</h2><ol>${rows}</ol><p style="text-align:center;margin-top:16px"><b>Finished by ${clock(t)}</b><br>${hm(t - t0)} altogether</p></div><div><h3>Start time</h3><p style="margin:6px 0 10px"><label for="start">First film starts at</label></p><input type="time" id="start" value="${start}"><div class="row" style="margin-top:20px"><button class="btn" id="copy">Copy the plan</button><button class="btn line" id="empty">Clear it</button></div><p id="copied" aria-live="polite" style="margin-top:10px"></p></div></div>` : ''}
-<h2 style="margin-top:1.6em">${l.length ? 'Or change your mind entirely' : 'Two films that go well together'}</h2><ul class="bills">${BILLS.map(bill).join('')}</ul></div></section>`;
-    if (!l.length) return;
-    $('#start').onchange = e => { if (e.target.value) { start = e.target.value; save('start', start); draw(); $('#start').focus(); } };
-    $('#empty').onclick = () => { prog = []; keep(); draw(); $('h1').focus(); };
-    $('#copy').onclick = () => { let m = t0; const txt = ['Tonight at The Argent', ...l.map(f => { const s = `${clock(m)}  ${f.title} (${f.year}), ${hm(f.mins)}`; m += f.mins + 15; return s; }), `Finished by ${clock(t)}`].join('\n'); navigator.clipboard.writeText(txt).then(() => $('#copied').textContent = 'Copied.', () => $('#copied').textContent = 'Your browser would not allow copying here.'); };
-  },
-  wishlist() { look(PALACE); WISH.page(main, { add: addBtn }); },
+  wishlist() { look(PALACE); WISH.page(main); },
   about() {
     look(PALACE); main.innerHTML = `<section class="band about"><div class="in"><h1 tabindex="-1" style="font-size:clamp(38px,6vw,76px)">How it was sorted</h1><p class="lede" style="margin-top:12px">Most film sites ask what genre you want. This one asks what you feel like, what should happen, and where you'd like to go.</p>
 <h2>What's checked</h2><p>For each of the ${FILMS.length} films, the year, director, cast, crew, country, running time and setting were read on its Wikipedia page on 30 December 2026. Some films exist in several cuts, so running times can differ from your copy.</p>
 <h2>What's opinion</h2><p>Moods, stories, looks, occasions and rooms are this site's own judgement, and so is every description. Two follow from the facts: “In bed by ten” is 95 minutes or less, and “Make an evening of it” is 150 or more.</p>
-<h2>How films are matched</h2><p>Two films are related by the words they share. Rare words count for more than common ones, so sharing “a long con” means more than sharing “witty”. Nobody's viewing is tracked. Your wishlist and your evening are kept in your own browser.</p>
+<h2>How films are matched</h2><p>Two films are related by the words they share. Rare words count for more than common ones, so sharing “a long con” means more than sharing “witty”. Nobody's viewing is tracked. Your wishlist is kept in your own browser.</p>
 <h2>The pictures</h2><p>The rooms and the painted posters were drawn for this site. ${POSTER_COUNT} films show their original poster from Wikimedia Commons, which lists it as public domain. That is mostly under US law, so it may still be in copyright elsewhere. The other films show the picture YouTube gives for one of their trailers, sent straight from YouTube, set into a painted poster. Those pictures belong to whoever made or posted the trailer. Each film's page links to where its picture came from. The map outline is from Natural Earth, which is in the public domain. The hotel is drawn with three.js, which is free to use under the MIT licence.</p>
-<h2 id="privacy">Trailers and privacy</h2><p>Trailers come from YouTube, in YouTube's own player, and belong to whoever put them there. One plays silently on a film's page until you ask for sound, and you can turn that off on any film's page. When a trailer or a trailer's picture loads, YouTube learns that your device asked for it, so <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's terms</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a> apply. The lettering comes from Google Fonts.</p><p style="margin-top:12px">This site has no accounts, no adverts and no tracking of its own. Your wishlists, your evening and your choices are saved only in your own browser, on the device you're using. They're never sent to this site, and clearing your browsing data removes them.</p>
+<h2 id="privacy">Trailers and privacy</h2><p>Trailers come from YouTube, in YouTube's own player, and belong to whoever put them there. One plays silently on a film's page until you ask for sound, and you can turn that off on any film's page. When a trailer or a trailer's picture loads, YouTube learns that your device asked for it, so <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube's terms</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a> apply. The lettering comes from Google Fonts.</p><p style="margin-top:12px">This site has no accounts, no adverts and no tracking of its own. Your wishlists and your choices are saved only in your own browser, on the device you're using. They're never sent to this site, and clearing your browsing data removes them.</p>
 <h2>Where the idea comes from</h2><p>Jinni, a film search site that closed to the public in 2015, let people search by mood, plot, style and setting. This is a new site with its own words, look and code, and isn't connected to it.</p></div></section>`;
   },
 };
@@ -178,10 +157,9 @@ const sorter = () => `<div class="tools"><label for="sort">Order</label><select 
 const bare = t => t.replace(/^(The|A) /, '');
 const sorted = l => sort === 'fit' ? l : [...l].sort({ old: (a, b) => a.year - b.year, new: (a, b) => b.year - a.year, short: (a, b) => a.mins - b.mins, az: (a, b) => bare(a.title).localeCompare(bare(b.title)) }[sort]);
 const resort = l => { const s = $('#sort'); if (s) s.onchange = () => { sort = s.value; $('#grid').innerHTML = sorted(l).map(f => card(f, sort === 'short' ? `, ${f.mins} min` : '')).join(''); }; };
-const keep = () => { save('programme', prog); $('#count').textContent = prog.length ? `(${prog.length})` : ''; };
 
 /* ---------- moving between pages ---------- */
-const at = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'home'; return h === 'programme' ? 'evening' : h; };   /* its old name */
+const at = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'home'; return ['evening', 'programme'].includes(h) ? 'wishlist' : h; };   /* links to a page that's gone */
 let fresh = false;   /* true when The Argent itself was pressed: come in at the lobby, not on the floor you left */
 const UNDER = { room: 'rooms', mood: 'moods', night: 'moods', made: 'eras', when: 'eras', place: 'map', story: 'directory', look: 'directory' };
 function draw() {
@@ -208,9 +186,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.pick) openPick(d.pick);
   else if (d.clear !== undefined) { sel = {}; save('marquee', sel); LOBBY.fill(sel); $('#hotel [data-pick]').focus({ preventScroll: true }); }
-  else if (d.add) { const f = FILM[d.add]; prog = prog.includes(f.id) ? prog.filter(x => x !== f.id) : [...prog, f.id]; keep(); if (at() === 'evening') { draw(); $('h1').focus(); } else $$(`[data-add="${f.id}"]`).forEach(x => { const had = document.activeElement === x; x.insertAdjacentHTML('afterend', addBtn(f)); const nx = x.nextElementSibling; x.remove(); if (had) nx.focus(); }); }
-  else if (d.bill) { prog = d.bill.split(','); keep(); go('evening'); }
-  else if (d.mv) { const [i, k] = d.mv.split(',').map(Number);[prog[i], prog[i + k]] = [prog[i + k], prog[i]]; keep(); draw(); ($(`[data-mv="${i + k},${k}"]:not(:disabled)`) || $(`[data-mv="${i + k},${-k}"]`))?.focus(); }
   else if (d.lucky) go('film-' + pickOne(TERM[d.lucky].films).id);
   else if (d.put) { const t = TERM[d.put]; sel = { [t.facet]: t.id }; save('marquee', sel); go('home'); }
   else if (d.both) { sel = {}; for (const k of d.both.split(' ')) sel[TERM[k].facet] = TERM[k].id; save('marquee', sel); go('films'); }
@@ -252,7 +227,6 @@ document.addEventListener('pointermove', e => { if (calm()) return; const s = e.
 /* On a phone, tilting does the same. Browsers only allow this at a site's own address, so it sleeps until then. */
 addEventListener('deviceorientation', e => { if (e.gamma == null || calm()) return; const s = $('.stage .scene'); if (!s) return; const q = v => Math.max(-1, Math.min(1, v)); s.style.setProperty('--px', q(e.gamma / -28).toFixed(3)); s.style.setProperty('--py', q((45 - e.beta) / 35).toFixed(3)); });
 
-keep();
 /* Titles are measured to fit their posters, so wait for the lettering, but not for long. */
 const faces = Promise.all([...new Set(Object.values(FACE))].map(f => document.fonts.load(`40px "${f}"`).catch(() => {})));
 let late = false; const t = setTimeout(() => { late = true; turnPage(); }, 2500);
