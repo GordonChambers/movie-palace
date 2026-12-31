@@ -1,7 +1,7 @@
 /* A few details above or below a film's poster (js/details.js). In front of the stickman, but behind YouTube's player, which nothing may cover. */
 #details{position:fixed;z-index:30;box-sizing:border-box;width:min(470px,calc(100vw - 20px));padding:13px 18px 14px;pointer-events:none;background:#0c0906;color:#fbf0d2;font-size:16px;line-height:1.4;box-shadow:0 0 0 1.5px #e8b95a,0 0 0 5px #0c0906,0 0 0 6px #e8b95a88,0 18px 46px #000c;color-scheme:dark}
 #details::before{content:"";position:absolute;width:13px;height:13px;background:#e8b95a;transform:rotate(45deg);display:none;z-index:-1}
-#details[data-side=left]::before{display:block;right:-8px;top:calc(var(--py) - 6px)}
+#details[data-side=right]::before{display:block;left:-8px;top:calc(var(--py) - 6px)}#details[data-side=left]::before{display:block;right:-8px;top:calc(var(--py) - 6px)}
 #details[data-side=under]::before{display:block;top:-8px;left:calc(var(--px) - 6px)}#details[data-side=over]::before{display:block;bottom:-8px;left:calc(var(--px) - 6px)}
 #details .name{display:block;font:400 23px/1.12 Limelight,serif;color:#ffd98a;text-wrap:balance}
 #details p,#details .foot{margin-top:7px}#details .foot p{margin:0}#details .head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}#details .when{margin-top:0;font-weight:600;color:#f3dcae}

@@ -20,7 +20,7 @@ function fill(f) {
 }
 
 /* Above the film, or below it, and never beside it: the films either side stay clear, so the mouse can go straight to the next one.
-   Short of room, it leaves out who made it. On a very small screen it goes wherever hides least of the film itself. */
+   Short of room, it leaves out who made it, and only a phone held sideways puts it at the side. On a very small screen it goes wherever hides least of the film itself. */
 const GAP = 14, EDGE = 10;
 function place(a) {
   const box4 = e => e.getBoundingClientRect(), z = box4(zone(a)), p = box4(zone(a).querySelector('.poster')), panel = a.closest('.hints'), stack = a.closest('.stack'), bar = document.querySelector('.bar'), held = /sticky|fixed/.test(getComputedStyle(bar).position);
@@ -32,6 +32,7 @@ function place(a) {
     if (panel) { const r = box4(panel); if (r.left - GAP - w >= EDGE) got = ['left', r.left - GAP - w, Math.max(top, Math.min(p.top, H - h - EDGE))]; continue; }   /* beside the whole list of suggestions */
     for (const r of clear) got ||= [['over', x(), r.top - GAP - h], ['under', x(), r.bottom + GAP]].find(([, , t]) => t >= top && t + h <= H - EDGE);
   }
+  if (!got && !panel && box.classList.contains('touched')) { box.classList.remove('brief'); w = box.offsetWidth; h = box.offsetHeight; const t = Math.max(top, Math.min(p.top, H - h - EDGE)); got = [['right', p.right + GAP, t], ['left', p.left - GAP - w, t]].find(([, l]) => l >= EDGE && l + w <= W - EDGE); if (!got) { box.classList.add('brief'); w = box.offsetWidth; h = box.offsetHeight; } }   /* a phone on its side has no room above or below, and no mouse */
   if (!got) { if (panel) return false; got = ['', x(), [top, Math.max(top, H - h - EDGE)].sort((a, b) => hides(a) - hides(b))[0]]; }
   const [side, l, t] = got; box.dataset.side = side; box.style.left = Math.round(l) + 'px'; box.style.top = Math.round(t) + 'px';
   box.style.setProperty('--px', Math.round(Math.min(Math.max(p.left + p.width / 2 - l, 24), w - 24)) + 'px'); box.style.setProperty('--py', Math.round(Math.min(Math.max(p.top + p.height / 2 - t, 24), h - 24)) + 'px');

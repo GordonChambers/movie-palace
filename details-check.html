@@ -21,8 +21,8 @@ async function geo(w,h,hash_,sel,by){
 }
 async function run(){
   if(q.get('pose')){const [w,h,ha,sel,i,by,block]=q.get('pose').split(',');out.hidden=true;await open(+w,+h,ha);const a=links(sel)[+i];a.scrollIntoView({block:block||'center',inline:'center',behavior:'instant'});await sleep(1500);by==='mouse'?mouse(a):tap(a);await sleep(600);out.textContent='posed';return}
-  const T=['touch'],P=[[390,664],[360,560],[844,390],[768,1024]];
-  if(!['b','c'].includes(q.get('t'))){for(const [w,h] of P)for(const [ha,s] of [['films','main'],['room-noir','main .shelf'],['film-laura','main'],['eras','main'],['evening','.bills'],['home','#cases'],['search','main']])if(ha!=='search')await geo(w,h,ha,s,'touch');}
+  const T=['touch'],P=q.get('p')?[q.get('p').split('x').map(Number)]:[[390,664],[360,560],[844,390],[768,1024]];
+  if(!['b','c'].includes(q.get('t'))){for(const [w,h] of P)for(const [ha,s] of [['films','main'],['room-noir','main .shelf'],['film-laura','main'],['eras','main'],['home','#cases'],['search','main']])if(ha!=='search')await geo(w,h,ha,s,'touch');}
   if(q.get('t')!=='a'){
   if(q.get('t')!=='c')for(const [w,h] of [[1280,720],[1920,1000],[1024,700]])for(const [ha,s] of [['films','main'],['film-laura','main'],['eras','main']])await geo(w,h,ha,s,'mouse');
   /* behaviour, touch */
