@@ -55,7 +55,7 @@ jobs:
           esac
       - name: Show the results here too
         if: always()
-        run: cat out/*.md || true
+        run: cat out/*.md out/*.txt || true
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v7

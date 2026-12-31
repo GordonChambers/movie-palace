@@ -33,4 +33,4 @@ Results go in `writer/out`.
 ## Changing it
 
 - `models.json`: the models, which one drafts (`draftWith`, Claude Sonnet 5.6 since 31 December 2026), the ten test films, the finished entries used as examples, how hard the models think, and the spending limit for a run. `contact` is empty: Wikipedia asks scripts to say who runs them, so before drafting hundreds of films put the site's address there.
-- `style.md`: what the models are told about the writing.
+- `style.md`: what the models are told about the writing. `style-haiku.md` is Claude Haiku's own version, stricter about giving plots away.

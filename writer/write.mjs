@@ -14,7 +14,7 @@ const { values: o, positionals } = parseArgs({ allowPositionals: true, options: 
   max: { type: 'string', default: '' }, practice: { type: 'boolean', default: false }, out: { type: 'string', default: '' } } });
 const [job, ...rest] = positionals;
 const settings = JSON.parse(fs.readFileSync(path.join(W.HERE, 'models.json'), 'utf8'));
-const style = fs.readFileSync(path.join(W.HERE, 'style.md'), 'utf8');
+const styleOf = m => fs.readFileSync(path.join(W.HERE, m.style || 'style.md'), 'utf8');
 const site = W.readSite();
 const key = (process.env.OPENROUTER_API_KEY || '').trim();
 const FEE = 1.055;                                            // OpenRouter's 5.5% on buying credit
@@ -45,7 +45,7 @@ function standIn(id) {
     return { text: JSON.stringify(base), ended: 'stop', used: { in: size, out: 1700, thought: 1000, seconds: 0, provider: 'practice', cost: (size * model.in + 1700 * model.out) / 1e6 } };
   };
 }
-const options = purse => ({ key, purse, thinking: settings.thinking, schema: W.shape(site) });
+const options = purse => ({ key, purse, thinking: settings.thinking });
 function begin(models) {
   if (!o.practice && !key) quit('No OpenRouter key found. Put it in OPENROUTER_API_KEY (writer/README.md says how), or add --practice to try it free.');
   const max = o.max ? Number(o.max) : settings.maxSpend;
@@ -78,7 +78,7 @@ async function compare() {
     for (const id of ids) {
       if (!pages[id]) continue;
       try {
-        const talk = W.question(site, pages[id], style, settings.examples, id);
+        const talk = W.question(site, pages[id], styleOf(m), settings.examples, id);
         const r = results[m.id][id] = await W.writeEntry(site, pages[id], m, talk, { ...options(purse), ...(o.practice ? { answer: standIn(id) } : {}) });
         console.log(`${m.name}: ${site.FILM[id].title}: ${r.failed ? 'failed, ' + r.failed : (r.wrong.length ? 'finished with problems' : 'ok') + ', ' + usd(r.used.cost)}`);
       } catch (e) { if (!(e instanceof W.Stop)) throw e; stopped = e.message; return; }
@@ -103,6 +103,7 @@ async function compare() {
   const about = { made: new Date().toISOString(), practice: o.practice, stopped, spent: purse.spent, unseen: purse.unseen, noPage, films: ids, rows, results };
   save('results.json', JSON.stringify(about, null, 1));
   const text = compareText(about, models);
+  save('plots.txt', ids.filter(id => pages[id]).map(id => `=== ${site.FILM[id].title}: the plot as Wikipedia tells it, for checking (CC BY-SA 4.0, en.wikipedia.org/wiki/${site.FILM[id].wiki})\n${pages[id].plot}`).join('\n\n') + '\n');
   save('compare.md', text); save('compare.html', comparePage(about, models)); summary(text);
   console.log(`\n${o.practice ? 'Practice only: the costs are a guess.' : `Spent ${usd(purse.spent)} of credit.`} Results are in ${folder}`);
   if (stopped) { console.log('Stopped early: ' + stopped); process.exitCode = 1; }
@@ -114,7 +115,7 @@ const notes = a => [
   a.unseen && `${a.unseen} call${a.unseen > 1 ? 's' : ''} got no answer in time, and may still have cost something. OpenRouter's Activity page shows the true total.`,
   ...Object.entries(a.noPage).map(([id, why]) => `${site.FILM[id].title} was left out: ${why}.`)].filter(Boolean);
 const flags = r => [...r.wrong, ...r.look].join('; ');
-const picks = e => [e.rooms, e.moods, e.stories, e.looks, e.occasions, [e.when, e.place], [`art: ${e.emblem} on ${e.backdrop}`], ...(e.keywords.length ? [[`keywords: ${e.keywords.join(', ')}`]] : []), ...(e.couple.length ? [[`couple: ${e.couple.join(' and ')}`]] : []), ...(e.chart.length ? [[`sci-fi chart: ${e.chart.join(', ')}`]] : [])].map(l => l.join(', ')).join(' · ');
+const picks = e => [e.rooms, e.moods, e.stories, e.looks, e.occasions, [e.when, e.place], [`art: ${e.emblem} on ${e.backdrop}`], ...(e.keywords.length ? [[`keywords: ${e.keywords.join(', ')}`]] : []), ...(e.couple.length ? [[`couple: ${e.couple.join(' and ')}`]] : []), ...(e.chart.length ? [[`sci-fi chart: ${e.chart.join(', ')}`]] : []), ...(e.stop ? [[`meant to stop at: ${e.stop}`]] : [])].map(l => l.join(', ')).join(' · ');
 const priceOf = r => r.live ? `${+r.live.in.toFixed(3)} / ${+r.live.out.toFixed(3)}` : 'not listed';
 
 function compareText(a, models) {
@@ -167,7 +168,7 @@ async function draft() {
   await W.moreFacts([...found.values()]);
   for (const [name, p] of found) {
     try {
-      const talk = W.question(site, p, style, settings.examples, '');
+      const talk = W.question(site, p, styleOf(model), settings.examples, '');
       const r = await W.writeEntry(site, p, { ...model }, talk, { ...options(purse), ...(o.practice ? { answer: standIn('') } : {}) });
       if (!r.entry) throw new W.Skip(r.failed || flags(r));
       done.push({ title: p.title, year: p.year, page: p.page, model: model.name, cost: r.used.cost, check: [...r.wrong, ...r.look], entry: r.entry, ...W.rowsFor(site, p, r.entry) });

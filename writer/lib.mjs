@@ -170,9 +170,10 @@ async function freePoster(p) {
 }
 
 /* ---------- What a model is asked, and the shape it answers in ---------- */
-export function shape(site) {
+export function shape(site, model = {}) {
   const L = site.labels, one = a => ({ type: 'string', enum: a.map(x => x.id ?? x) }), many = a => ({ type: 'array', items: one(a) });
   const properties = {
+    ...(model.style ? { stop: { type: 'string' } } : {}),   // where the telling stops, settled before the writing
     synopsis: { type: 'string' }, description: { type: 'string' },
     rooms: many(L.rooms), moods: many(L.moods), stories: many(L.stories), looks: many(L.looks), occasions: many(L.occasions),
     keywords: many(L.keywords), when: one(L.when), place: one(L.place), setting: { type: 'string' }, emblem: one(site.emblems), backdrop: one(site.backdrops),
@@ -266,7 +267,7 @@ export async function callModel(model, messages, schema, { key, thinking, purse 
   for (let w = model.way || 0; w < WAYS.length; w++) {
     purse.open();
     const body = {
-      model: model.id, messages, max_tokens: 8000, reasoning: { effort: thinking },
+      model: model.id, messages, max_tokens: 8000, reasoning: { effort: model.thinking || thinking },
       provider: { sort: 'price', max_price: { prompt: model.ceiling.in, completion: model.ceiling.out }, ...(WAYS[w].strict ? { require_parameters: true } : {}) },
       ...(WAYS[w].form ? { response_format: { type: 'json_schema', json_schema: { name: 'film_entry', strict: true, schema } } } : {}),
     };
@@ -294,7 +295,7 @@ export async function writeEntry(site, p, model, talk, opts) {
   let last = null;
   for (let go = 1; go <= 2; go++) {
     let r;
-    try { r = await (opts.answer || callModel)(model, messages, opts.schema, opts); }
+    try { r = await (opts.answer || callModel)(model, messages, shape(site, model), opts); }
     catch (e) { if (e instanceof Stop) throw e; if (last) { last.used = total; last.look.push(`second go failed: ${e.message}`); return last; } return { goes: go, used: total, failed: e.message }; }
     for (const k of ['in', 'out', 'thought', 'cost', 'seconds']) total[k] += r.used[k];
     total.provider = r.used.provider || total.provider; total.guessed ||= r.used.guessed;
