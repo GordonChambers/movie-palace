@@ -1,0 +1,49 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>details check</title>
+<body style="margin:0;background:#777;font:14px/1.4 sans-serif;color:#fff"><pre id="out" style="white-space:pre-wrap;margin:8px">running</pre><div id="fr"></div><script>
+const out=document.getElementById('out'),q=new URLSearchParams(location.search),sleep=ms=>new Promise(r=>setTimeout(r,ms)),log=s=>out.textContent+='\n'+s;
+let F,W,D;
+async function open(w,h,hash){F?.remove();F=document.createElement('iframe');F.setAttribute('aria-hidden','true');F.style.cssText=`border:0;width:${w}px;height:${h}px;display:block`;F.src='details-page.html?'+Math.random()+'#'+hash;fr.append(F);W=F.contentWindow;await new Promise(r=>F.onload=r);D=W.document;for(let i=0;i<80&&!D.querySelector(hash==='home'?'#cases a':'main h1');i++)await sleep(100);await sleep(700);}
+const ev=(t,n,o)=>t.dispatchEvent(new W.PointerEvent(n,{bubbles:true,cancelable:true,composed:true,view:W,...o}));
+function tap(el){const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=Math.min(r.top+r.height/2,W.innerHeight-5),t=D.elementFromPoint(x,Math.max(y,2))||el,o={pointerType:'touch',clientX:x,clientY:y,pointerId:5,isPrimary:true};ev(t,'pointerover',o);ev(t,'pointerdown',o);ev(t,'pointerup',o);ev(t,'pointerout',o);ev(t,'click',{...o,detail:1});return t;}
+let sx=1;const mouse=(el)=>{const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;sx+=3;const t=D.elementFromPoint(x,y);ev(t,'pointermove',{pointerType:'mouse',clientX:x,clientY:y,screenX:sx,screenY:sx});return t;};
+const card=()=>D.getElementById('details'),film=()=>card().hidden?null:card().dataset.film,hash=()=>W.location.hash,idOf=a=>a.getAttribute('href').slice(6);
+const links=s=>[...D.querySelectorAll(s+' a[href^="#film-"]')].filter(a=>a.querySelector('.poster')&&a.getClientRects().length);
+let bad=0;const ok=(n,c,x='')=>{if(!c)bad++;log((c?'ok   ':'FAIL ')+n+' '+x)};
+async function geo(w,h,hash_,sel,by){
+  await open(w,h,hash_);const L=links(sel),pick=L.filter((_,i)=>i%Math.ceil(L.length/8)===0);let worst=0,n=0,out_=0,H=0,cover=0,side=0,brief=0,where={};
+  for(const block of ['start','center','end'])for(const a of pick){a.scrollIntoView({block,inline:'center',behavior:'instant'});await sleep(60);const p=a.querySelector('.poster').getBoundingClientRect();if(p.top>W.innerHeight-20||p.bottom<20||p.right<10||p.left>W.innerWidth-10)continue;
+    if(by==='touch'){const t=tap(a);await sleep(20);if(film()!==idOf(a)){log('miss '+idOf(a)+' got '+film()+' '+t.tagName+'.'+t.className?.baseVal);bad++;continue}}else{mouse(a);await sleep(420);if(film()!==idOf(a)){log('miss '+idOf(a)+' '+film());bad++;continue}}
+    const c=card().getBoundingClientRect();n++;H=Math.max(H,c.height);if(c.left<0||c.top<0||c.right>W.innerWidth||c.bottom>W.innerHeight)out_++;
+    const row=links(sel).filter(b=>b!==a&&!b.closest('.stack')).map(b=>b.querySelector('.poster').getBoundingClientRect()).filter(q=>Math.abs(q.top-a.querySelector('.poster').getBoundingClientRect().top)<12&&Math.min(c.right,q.right)-Math.max(c.left,q.left)>2&&Math.min(c.bottom,q.bottom)-Math.max(c.top,q.top)>2).length;if(row)side++;if(card().classList.contains('brief'))brief++;const r=a.querySelector('.poster').getBoundingClientRect(),o=Math.max(0,Math.min(c.right,r.right)-Math.max(c.left,r.left))*Math.max(0,Math.min(c.bottom,r.bottom)-Math.max(c.top,r.top))/(r.width*r.height);if(o>.01)cover++;worst=Math.max(worst,o);where[card().dataset.side||'none']=(where[card().dataset.side||'none']||0)+1;
+    if(by==='touch')D.querySelector('#details .shut').click();if(!card().hidden){if(by==='touch'){log('did not close');bad++}else{ev(D.documentElement,'pointerleave',{pointerType:'mouse',bubbles:false})}}
+  }
+  ok(`${w}x${h} ${hash_} ${sel} ${by}`,!out_&&n,`n=${n} outside=${out_} coversNextAlong=${side} brief=${brief} overlapping=${cover} worst=${(worst*100).toFixed(0)}% tallest=${H.toFixed(0)} ${JSON.stringify(where)} sideways=${D.documentElement.scrollWidth-W.innerWidth}`);
+}
+async function run(){
+  if(q.get('pose')){const [w,h,ha,sel,i,by,block]=q.get('pose').split(',');out.hidden=true;await open(+w,+h,ha);const a=links(sel)[+i];a.scrollIntoView({block:block||'center',inline:'center',behavior:'instant'});await sleep(1500);by==='mouse'?mouse(a):tap(a);await sleep(600);out.textContent='posed';return}
+  const T=['touch'],P=[[390,664],[360,560],[844,390],[768,1024]];
+  if(!['b','c'].includes(q.get('t'))){for(const [w,h] of P)for(const [ha,s] of [['films','main'],['room-noir','main .shelf'],['film-laura','main'],['eras','main'],['evening','.bills'],['home','#cases'],['search','main']])if(ha!=='search')await geo(w,h,ha,s,'touch');}
+  if(q.get('t')!=='a'){
+  if(q.get('t')!=='c')for(const [w,h] of [[1280,720],[1920,1000],[1024,700]])for(const [ha,s] of [['films','main'],['film-laura','main'],['eras','main']])await geo(w,h,ha,s,'mouse');
+  /* behaviour, touch */
+  await open(390,664,'films');let L=links('main'),a=L[4],b=L[5];a.scrollIntoView({block:'center',behavior:'instant'});await sleep(100);
+  tap(a);ok('first touch shows, stays on page',film()===idOf(a)&&hash()==='#films');ok('reader told',D.querySelector('p.vh[role=status]').textContent.length>80);
+  tap(b);await sleep(20);ok('touch on another film swaps',film()===idOf(b)||!b.getBoundingClientRect().height,film());
+  tap(D.querySelector('main h1'));L=links('main');
+  a.scrollIntoView({block:'center',behavior:'instant'});await sleep(150);tap(a);W.scrollBy(0,40);await sleep(150);ok('small scroll keeps it',!!film());W.scrollBy(0,80);await sleep(150);ok('scrolling on puts it away',!film());
+  a.scrollIntoView({block:'start',behavior:'instant'});await sleep(150);tap(a);await sleep(20);const heart=a.closest('.pinned').querySelector('.pin-heart');const was=heart.getAttribute('aria-pressed');tap(heart);await sleep(50);ok('heart works and closes card',heart.getAttribute('aria-pressed')!==was&&!film());tap(heart);
+  tap(a);await sleep(20);const s=D.querySelector('.tools')||D.querySelector('.sub');const o={pointerType:'touch',clientX:5,clientY:5};ev(D.body,'pointerdown',o);ev(D.body,'pointerup',o);ok('touch elsewhere puts it away',!film());
+  /* a swipe */ev(a,'pointerdown',{pointerType:'touch',clientX:100,clientY:300});ev(a,'pointercancel',{pointerType:'touch'});await sleep(500);ok('swipe shows nothing',!film());
+  tap(a);tap(a);await sleep(900);ok('second touch opens film',hash()==='#film-'+idOf(a),hash());ok('card gone on new page',!film());
+  await open(390,664,'films');a=links('main')[2];a.scrollIntoView({block:'start',behavior:'instant'});await sleep(150);tap(a);await sleep(20);const id=idOf(a);D.querySelector('#details .all').click();await sleep(900);ok('touch on card opens film',hash()==='#film-'+id,hash());
+  /* search suggestions go straight */
+  const inp=D.querySelector('#q');inp.value='laura';inp.dispatchEvent(new W.Event('input',{bubbles:true}));await sleep(200);const hi=links('.hints')[0];ok('suggestion there',!!hi);if(hi){const hid=idOf(hi);tap(hi);await sleep(900);ok('suggestion opens on first touch',hash()==='#film-'+hid,hash());}
+  /* mouse */
+  await open(1280,720,'films');L=links('main');a=L[2];a.scrollIntoView({block:'center',behavior:'instant'});await sleep(200);mouse(a);await sleep(150);ok('waits a moment',!film());await sleep(300);ok('then shows',film()===idOf(a));mouse(a.closest('.pinned').querySelector('.pin-heart'));await sleep(200);ok('stays while on heart',film()===idOf(a));mouse(L[3]);await sleep(160);ok('next film quick',film()===idOf(L[3]),film());
+  W.scrollBy(0,30);await sleep(120);ok('wheel puts it away',!film());mouse(L[3]);await sleep(450);W.dispatchEvent(new W.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));ok('Escape puts it away',!film());mouse(L[3]);await sleep(450);ok('and it stays away until you move off',!film());
+  const o2=D.elementFromPoint(3,3);ev(o2,'pointermove',{pointerType:'mouse',screenX:9999,screenY:9});mouse(L[2]);await sleep(450);const hr=L[2].getBoundingClientRect();ev(D.elementFromPoint(hr.x+20,hr.y+40),'click',{pointerType:'mouse',detail:1});await sleep(900);ok('one click opens film',hash()==='#film-'+idOf(L[2]),hash());
+  }
+  log(bad?bad+' FAILED':'ALL OK');
+}
+setTimeout(()=>run().catch(e=>log('ERROR '+e.stack)),4000);
+</script>

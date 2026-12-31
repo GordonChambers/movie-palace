@@ -1,4 +1,4 @@
-/* A few details about a film, beside its poster, to help someone choose. They show when the mouse rests on a film,
+/* A few details about a film, above or below its poster, to help someone choose. They show when the mouse rests on a film,
    when the keyboard reaches one, or on the first touch. The second touch, or a click, opens the film's page.
    This file finds film posters by their links (#film-...), so a new page needs nothing extra. It loads nothing. */
 (() => {
@@ -16,19 +16,23 @@ const people = f => `Directed by ${list(directors(f))}. With ${list((CREDITS[f.i
 const moods = f => f.mood.map(m => TERM['mood-' + m].name);
 function fill(f) {
   box.dataset.film = f.id; all.href = '#film-' + f.id;
-  say.innerHTML = `<b class="name">${esc(f.title)}</b><p class="when">${facts(f)}</p><p>${esc(f.text)}</p><p class="who">${esc(people(f))}</p><div class="foot"><p class="mood">${moods(f).map(m => `<span>${esc(m)}</span>`).join(' ')}</p><p class="again">Touch again to open</p></div>`;
+  say.innerHTML = `<div class="head"><b class="name">${esc(f.title)}</b><p class="when">${facts(f)}</p></div><p>${esc(f.text)}</p><p class="who">${esc(people(f))}</p><div class="foot"><p class="mood">${moods(f).map(m => `<span>${esc(m)}</span>`).join(' ')}</p><p class="again">Touch again to open</p></div>`;
 }
 
-/* Beside the poster if there's room, then under or over it. If a small screen has no clear space, wherever hides least of it. */
+/* Above the film, or below it, and never beside it: the films either side stay clear, so the mouse can go straight to the next one.
+   Short of room, it leaves out who made it. On a very small screen it goes wherever hides least of the film itself. */
 const GAP = 14, EDGE = 10;
 function place(a) {
-  const z = zone(a).getBoundingClientRect(), p = zone(a).querySelector('.poster').getBoundingClientRect(), panel = a.closest('.hints')?.getBoundingClientRect(), bar = document.querySelector('.bar'), held = /sticky|fixed/.test(getComputedStyle(bar).position);
-  const W = document.documentElement.clientWidth; box.style.maxWidth = W - 2 * EDGE + 'px';
-  const w = box.offsetWidth, h = box.offsetHeight, H = innerHeight, top = held ? Math.max(EDGE, bar.getBoundingClientRect().bottom + 8) : EDGE, low = Math.max(top, H - h - EDGE);
-  const x = v => Math.min(Math.max(v, EDGE), Math.max(EDGE, W - w - EDGE)), y = v => Math.min(Math.max(v, top), low), hides = (r, l, t) => Math.max(0, Math.min(l + w, r.right) - Math.max(l, r.left)) * Math.max(0, Math.min(t + h, r.bottom) - Math.max(t, r.top));
-  let got;
-  for (const r of panel ? [panel] : [z, p]) got ||= [['right', r.right + GAP, y(p.top)], ['left', r.left - GAP - w, y(p.top)], ['under', x(p.left), r.bottom + GAP], ['over', x(p.left), r.top - GAP - h]].find(([, l, t]) => l >= EDGE && l + w <= W - EDGE && t >= top && t <= low && !hides(r, l, t));
-  if (!got) { if (panel) return false; got = [['', x(p.left), low], ['', x(p.left), top], ['', x(p.right + GAP), y(p.top)], ['', x(p.left - GAP - w), y(p.top)]].sort((a, b) => hides(p, a[1], a[2]) - hides(p, b[1], b[2]))[0]; }
+  const box4 = e => e.getBoundingClientRect(), z = box4(zone(a)), p = box4(zone(a).querySelector('.poster')), panel = a.closest('.hints'), stack = a.closest('.stack'), bar = document.querySelector('.bar'), held = /sticky|fixed/.test(getComputedStyle(bar).position);
+  const W = document.documentElement.clientWidth, H = innerHeight, top = held ? Math.max(EDGE, box4(bar).bottom + 8) : EDGE, clear = stack ? [box4(stack.parentNode), box4(stack), z, p] : [z, p];
+  box.style.maxWidth = W - 2 * EDGE + 'px'; let w, h, got;
+  const x = () => Math.min(Math.max(p.left + p.width / 2 - w / 2, EDGE), Math.max(EDGE, W - w - EDGE)), hides = t => Math.max(0, Math.min(t + h, p.bottom) - Math.max(t, p.top));
+  for (const brief of [false, true]) {
+    if (got) break; box.classList.toggle('brief', brief); w = box.offsetWidth; h = box.offsetHeight;
+    if (panel) { const r = box4(panel); if (r.left - GAP - w >= EDGE) got = ['left', r.left - GAP - w, Math.max(top, Math.min(p.top, H - h - EDGE))]; continue; }   /* beside the whole list of suggestions */
+    for (const r of clear) got ||= [['over', x(), r.top - GAP - h], ['under', x(), r.bottom + GAP]].find(([, , t]) => t >= top && t + h <= H - EDGE);
+  }
+  if (!got) { if (panel) return false; got = ['', x(), [top, Math.max(top, H - h - EDGE)].sort((a, b) => hides(a) - hides(b))[0]]; }
   const [side, l, t] = got; box.dataset.side = side; box.style.left = Math.round(l) + 'px'; box.style.top = Math.round(t) + 'px';
   box.style.setProperty('--px', Math.round(Math.min(Math.max(p.left + p.width / 2 - l, 24), w - 24)) + 'px'); box.style.setProperty('--py', Math.round(Math.min(Math.max(p.top + p.height / 2 - t, 24), h - 24)) + 'px');
   return true;
