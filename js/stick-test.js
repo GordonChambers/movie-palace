@@ -25,7 +25,7 @@ function choose(n) {
 /* how fast he has to be let go downwards to hit the floor at speed v from height h */
 const let_go = (v, h) => { const g = 2300 * (man.w.float || 1), k = (man.w.float ? .985 : .998) ** 180; let lo = -400, hi = 5000; for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; let y = 0, s = mid; for (let t = 0; t < 4 && y < h; t += 1 / 180) { s = s * k ** (1 / 180) + g / 180; y += s / 180; } s < v ? lo = mid : hi = mid; } return (lo + hi) / 2; };
 function drop(how) {
-  ready(); const f = STICK_PLAY.falls[now], tall = innerHeight - 5 - 46, h = Math.min(tall - 60, { low: 130, mid: 330, side: 330, top: 1e4, hard: 380 }[how]), v = how === 'low' ? Math.min(f.feet * .7, 760) : how === 'hard' ? 3300 : how === 'top' ? 0 : Math.min((f.feet + Math.min(f.most, 2200)) / 2, 1500);
+  ready(); const f = STICK_PLAY.falls[now], tall = innerHeight - 5 - 46, h = Math.min(tall - 60, { low: 70, mid: 330, side: 330, top: 1e4, hard: 380 }[how]), v = how === 'low' ? Math.min(f.feet * .7, 760) : how === 'hard' ? 3300 : how === 'top' ? 0 : Math.min((f.feet + Math.min(f.most, 2200)) / 2, 1500);
   const s = man.x < innerWidth / 2 ? 1 : -1; STICK.throwTo(how === 'side' ? innerWidth / 2 - s * innerWidth * .28 : innerWidth / 2, innerHeight - 5 - 46 - h, how === 'side' ? s * 420 : 0, how === 'top' ? 0 : let_go(v, h)); watch();
 }
 /* says how it went */
@@ -34,7 +34,7 @@ const stayLater = () => { const me = eye, go = () => { if (me !== eye) return; i
 const act = f => { ready(); STICK.direct(f); eye++; stayLater(); }, start = force => { ready(); STICK.force = force || null; STICK.poke({ x: man.x, y: innerHeight - 6, him: true, at: 'ftR', t: performance.now() }); eye++; stayLater(); };
 
 $('#wear').innerHTML = names.map(n => `<button data-n="${n}">${head(n)}${call(n)}</button>`).join('');
-$('#wear').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.n); };
+$('#wear').onclick = e => { const b = e.target.closest('button'); if (b) { choose(b.dataset.n); $('#speed').textContent = ''; } };
 $('#scene').innerHTML = Object.keys(STICK_ACTS.all).map(k => `<option value="${k}">${cap({ stick: 'dog and stick', weed: 'tumbleweed', ufo: 'flying saucer', bounce: 'trampoline', lamp: 'street lamp', dance: 'dancing partner', twin: 'a twin', chase: 'police chase' }[k] || k)}</option>`).join('');
 document.addEventListener('click', e => { const d = e.target.closest('button')?.dataset; if (d?.drop) drop(d.drop); else if (d?.end) start(d.end); });
 $('#play').onclick = () => start(); $('#piece').onclick = () => act(STICK_ACTS.costume); $('#bring').onclick = () => act(STICK_ACTS.all[$('#scene').value]); $('#stop').onclick = () => { eye++; ready(); };
@@ -55,13 +55,13 @@ async function check() {
     if (!calm) for (const by of ['touch', 'mouse']) {
       const boot = () => [man.p.ftR[0], Math.min(innerHeight - 4, man.p.ftR[1] - 6)], game = () => !!STICK.job?.game; let p = boot(); ready(); await wait(120);
       p = boot(); touch('pointerdown', ...p, by); touch('pointerup', ...p, by); await wait(300); expect(game(), `${by}: touching his boots didn't start the game`);
-      const q = $('#press'), box = q.getBoundingClientRect(); if (box.top > 0 && box.bottom < innerHeight && document.elementFromPoint(box.left + 20, box.top + 20) === q) { const k = STICK.job.taps.length, last = STICK.job.last; touch('pointerdown', box.left + 20, box.top + 20, by); touch('pointerup', box.left + 20, box.top + 20, by); expect(STICK.job?.last === last, `${by}: a button counted as a shot`); }
+      const q = $('#press'); q.scrollIntoView({ block: 'center' }); const box = q.getBoundingClientRect(); if (document.elementFromPoint(box.left + 20, box.top + 20) !== q) bad.push(`${by}: couldn't reach the button`); else { const k = STICK.job.taps.length, last = STICK.job.last; touch('pointerdown', box.left + 20, box.top + 20, by); touch('pointerup', box.left + 20, box.top + 20, by); expect(STICK.job?.last === last, `${by}: a button counted as a shot`); }
       dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); await wait(60); expect(!game(), `${by}: Escape didn't end the game`); ready(); await wait(200);
       p = boot(); touch('pointerdown', ...p, by); touch('pointerup', ...p, by); await wait(200); const hip = man.p.hip.slice(), at = document.elementFromPoint(...hip); if (at?.classList.contains('hit')) { const ev = (t, x, y) => at.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 78, isPrimary: true, pointerType: by, clientX: x, clientY: y, button: 0, buttons: 1 })); ev('pointerdown', ...hip); for (let i = 1; i < 9; i++) { ev('pointermove', hip[0], hip[1] - i * 22); await wait(16); } expect(man.mode === 'doll' && !game(), `${by}: dragging didn't pick him up out of the game`); await wait(200); ev('pointerup', hip[0], hip[1] - 180); STICK.last = null; for (let i = 0; i < 60 && man.mode !== 'act'; i++) await wait(50); expect(STICK.last?.how, `${by}: he didn't land after being let go`); } else bad.push(`${by}: couldn't reach him to drag`);
       ready(); await wait(300); if (by === 'touch') { const x = man.x - 30, y = innerHeight - 20, el = touch('pointerdown', x, y); if (el && !el.closest('#stick')) { touch('pointermove', x, y - 40); el.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 77, isPrimary: true, pointerType: 'touch' })); await wait(100); expect(!game(), 'A scroll near his feet started the game'); } }
       ready(); await wait(200); p = boot(); touch('pointerdown', ...p, by); touch('pointerup', ...p, by); await wait(150); STICK.page('room', 'horror'); await wait(900); expect(!game() && RAIL.horror.includes(man.outfit), `${by}: changing page in a game left him as ${man.outfit}`);
     }
-  } catch (e) { bad.push('Stopped: ' + (e.stack || e)); } finally { console.error = was; STICK.frozen = false; STICK.force = null; b.disabled = false; choose(keep); }
+  } catch (e) { bad.push('Stopped: ' + (e.stack || e)); } finally { console.error = was; STICK.frozen = false; STICK.force = null; b.disabled = false; eye++; $('#speed').textContent = ''; choose(keep); b.scrollIntoView({ block: 'center' }); }
   say(bad.length ? `${out.filter(Boolean).length} of ${out.length} passed.\n${[...new Set(bad)].join('\n')}` : `All ${out.length} checks passed.`);
 }
 $('#check').onclick = check; choose(names.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'cowboy'); man.x = innerWidth / 2;

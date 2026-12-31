@@ -157,7 +157,7 @@ const LAND = {
 };
 /* feet: up to this speed he lands standing. most: up to this one he manages his own landing, `how`. Any faster and he's a heap on the floor.
    Speeds are pixels a second. A drop from a hand's width is about 600, from the top of a computer screen about 1,600. */
-const fit = [1150, 2150], fair = [1100, 1850], soft = [900, 1550], tough = [700, 2300], air = [120, 9e9];
+const fit = [1150, 2150], fair = [1100, 1850], soft = [900, 1550], tough = [880, 2300], air = [120, 9e9];
 const row = ([feet, most], how, fly) => ({ feet, most, how, fly });
 const FALLS = {
   cowboy: row(fit, 'roll', 'dive'), pirate: row(fit, 'roll', 'dive'), explorer: row(fit, 'roll', 'dive'), burglar: row(fit, 'roll', 'dive'), news: row(fit, 'roll', 'dive'), detective: row(fair, 'roll', 'dive'), cop: row(fair, 'roll', 'dive'), usher: row(fair, 'roll', 'dive'), disguise: row(fair, 'roll', 'dive'),

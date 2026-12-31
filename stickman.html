@@ -12,10 +12,10 @@
 <style>
 /* A page for trying the stickman out. It isn't in the site's menu. */
 html{background:#0c0906}body{background:#0c0906;color:#fbf0d2;font:17px/1.5 Jost,sans-serif;margin:0;min-height:100vh}
-.wrap{max-width:1180px;margin:auto;padding:22px 20px 330px}h1{font:400 clamp(28px,5vw,42px)/1.1 Limelight,serif;color:#ffd98a;margin:0 0 6px}h2{font:400 22px/1.2 Limelight,serif;color:#ffd98a;margin:26px 0 10px}p{margin:0 0 10px;max-width:70ch}a{color:#ffd98a}
+.wrap{max-width:1180px;margin:auto;padding:22px 20px 330px}h1{font:400 clamp(28px,5vw,42px)/1.1 Limelight,serif;color:#ffd98a;margin:0 0 6px}h2{font:400 22px/1.2 Limelight,serif;color:#ffd98a;margin:20px 0 8px}p{margin:0 0 10px;max-width:70ch}a{color:#ffd98a}
 .row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.row button,.row select{font:600 16px/1.2 Jost,sans-serif;min-height:46px;padding:8px 16px;border:1.5px solid #e8b95a;border-radius:3px;background:#17110a;color:#fbf0d2;cursor:pointer}.row button:hover,.row select:hover{background:#2a1f10}.row button:disabled{opacity:.45;cursor:default}.row button.main{background:linear-gradient(#ffe7ac,#d9a548);color:#1b1206;border-color:#ffe7ac}
 .row label{display:inline-flex;gap:8px;align-items:center;min-height:46px;padding-right:10px;cursor:pointer}.row input{width:20px;height:20px;accent-color:#e8b95a}
-#wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}#wear button{font:500 15px/1.15 Jost,sans-serif;color:#fbf0d2;background:#17110a;border:1.5px solid #6d5428;border-radius:3px;padding:5px 3px 8px;cursor:pointer}#wear button:hover{border-color:#ffd98a}#wear button[aria-pressed=true]{background:#e8b95a;color:#1b1206;border-color:#ffe7ac;font-weight:600}#wear svg{display:block;width:58px;height:58px;margin:0 auto 2px}
+#wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}#wear button{font:500 15px/1.15 Jost,sans-serif;color:#fbf0d2;background:#17110a;border:1.5px solid #6d5428;border-radius:3px;padding:5px 3px 8px;cursor:pointer}#wear button:hover{border-color:#ffd98a}#wear button[aria-pressed=true]{background:#e8b95a;color:#1b1206;border-color:#ffe7ac;font-weight:600}#wear svg{display:block;width:54px;height:54px;margin:2px auto 4px;background:#4f7f86;border-radius:50%}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}dt{font-weight:600;color:#ffd98a}dd{margin:0}
 .shelves{display:flex;gap:26px;margin-top:14px;flex-wrap:wrap}.shelves .poster{width:170px;height:104px;display:grid;place-items:center;text-align:center;background:#7c1d14;color:#fff4da;border:2px solid #e8b95a;font-weight:600;aspect-ratio:auto;padding:6px}
 #out{white-space:pre-line}
@@ -25,15 +25,15 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}dt{f
 <body>
 <div class="wrap" id="main">
 <h1>Stickman testing page</h1>
-<p>Pick a costume, then drop him, throw him or start his game. You can also just grab him and throw him yourself. <a href="./">Back to the site</a></p>
-<h2>Costume</h2><div id="wear"></div>
-<h2 id="who"></h2>
+<p>Drop him, throw him, or touch him to start his game. You can grab him and throw him yourself too. <a href="./">Back to the site</a></p>
+<h2 id="who" style="margin-top:14px"></h2>
 <dl><dt>Lands</dt><dd id="lands"></dd><dt>His game</dt><dd id="plays"></dd></dl>
 <h2>Drop him</h2>
 <div class="row"><button data-drop="low">Gently</button><button data-drop="mid">Faster, his own way</button><button data-drop="top">From the top</button><button data-drop="side">Across the room</button><button data-drop="hard">Too hard</button><span id="speed" role="status"></span></div>
 <h2>Play with him</h2>
 <div class="row"><button class="main" id="play">Start his game</button><span class="row" id="ends"></span><button id="piece">His party trick</button><button id="stop">Stop</button></div>
 <div class="row" style="margin-top:9px"><select id="scene" aria-label="A visitor or a prop"></select><button id="bring">Bring it on</button><label><input type="checkbox" id="slow">Slow motion</label><label><input type="checkbox" id="stay" checked>Stay put between tries</label></div>
+<h2>Change his costume</h2><div id="wear"></div>
 <h2>Things to land on and press</h2>
 <p>He can land on the two signs. The button should always work, even in the middle of a game.</p>
 <div class="shelves"><div class="card"><div class="poster">A shelf</div></div><div class="card"><div class="poster">Another shelf</div></div></div>
@@ -45,8 +45,8 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}dt{f
 <script src="js/stick-wardrobe.js?v=20261231i"></script>
 <script src="js/evening-wear.js?v=20261231d"></script>
 <script src="js/stick-acts.js?v=20261231d"></script>
-<script src="js/stick-play.js?v=053251"></script>
-<script src="js/stick-new.js?v=053251"></script>
-<script src="js/stick-test.js?v=053251"></script>
+<script src="js/stick-play.js?v=053426"></script>
+<script src="js/stick-new.js?v=053426"></script>
+<script src="js/stick-test.js?v=053426"></script>
 </body>
 </html>
