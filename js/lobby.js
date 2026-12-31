@@ -1,7 +1,9 @@
 /* The front page: the gilded hotel. Picking words, the call panel, riding the lift, arriving on a floor, and the
    building with its little lift. The site's own page code (app.js) tells it which words are chosen.
    The 3D library is only fetched when someone comes to the front page. */
-const HALLS = ['scifi', 'fantasy', 'heartbreak', 'musical', 'noir', 'suspense', 'romcom', 'horror', 'western', 'epic', 'comedy', 'caper'].map(id => ROOM[id]);
+/* Floor 1 first. From the ground up: underground, the station, the open country, the library, the stages, the rooms
+   with a view, then the weather, the clouds and the stars. */
+const HALLS = ['caper', 'suspense', 'western', 'epic', 'comedy', 'musical', 'romcom', 'heartbreak', 'horror', 'noir', 'fantasy', 'scifi'].map(id => ROOM[id]);
 const LOBBY = (() => {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], hotel = $('#hotel');
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, count = (x, w) => `${x} ${w}${x === 1 ? '' : 's'}`, pickOne = l => l[Math.random() * l.length | 0];
