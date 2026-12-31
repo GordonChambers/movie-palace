@@ -11,7 +11,7 @@ Plain HTML, CSS and JavaScript, with no build step. Open `index.html` through an
 - Trailers and their pictures come from YouTube each time. None are stored here.
 - Pages open quickly because the site loads ahead (`js/ahead.js`): a few pictures behind the links on screen, all of them for a link someone points at, and the 3D hotel. It starts once the first page has settled, loads nothing early with data saver on, and never loads trailers early.
 - Each film page links to that film on IMDb and Rotten Tomatoes (`js/elsewhere.js`). They are links only: no scores or logos are shown.
-- A film's details show beside its poster (`js/details.js`, `css/details.css`) when the mouse rests on it, when the keyboard reaches it, or on the first touch. The second touch opens the film. It finds posters by their `#film-` links, so new pages need nothing extra, and it loads nothing.
+- A film's details show above or below its poster, never over the films either side (`js/details.js`, `css/details.css`) when the mouse rests on it, when the keyboard reaches it, or on the first touch. The second touch opens the film. It finds posters by their `#film-` links, so new pages need nothing extra, and it loads nothing.
 - The wishlist (`js/wishlist.js`, `css/wishlist.css`) is for films to see some day. Lists are saved in the visitor's own browser under `argent-wishlists`, and nothing is sent anywhere. Any new film card should be wrapped in `WISH.pin(film, html)` so it gets its heart.
 
 ## Hosting
