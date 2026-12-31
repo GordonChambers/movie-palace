@@ -412,5 +412,6 @@ const PLAY = {
   },
 };
 STICK_PLAY.clips.step = (t, m) => { const k = 1 - clamp(t * 7, 0, 1), a = m.odd ? 1 : 0, b = 1 - a; return { lean: (a - b) * .06, aL: -1, fL: -1.5, aR: .8, fR: 1.2, tL: -.1 + k * a * .9, sL: -.1 - k * a * .5, tR: .1 + k * b * .9, sR: .1 - k * b * .5, lift: k * 4 }; };
+RAIL.western = ['cowboy', 'cowboy', 'cactus'];   /* the cowboy has the most to play with, so he turns up more often */
 return { land: LAND, falls: FALLS, play: PLAY, near: ['cowboy'], invite: { cowboy: 'Bet you can\'t hit my boots.' } };
 })());
