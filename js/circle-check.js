@@ -38,12 +38,13 @@
   if (/auto/.test(location.search)) all();
   /* The posters on the lobby's walls. */
   if (/wall/.test(location.search)) (async () => {
+    say('lobby posters'); const still = setInterval(() => say(`waiting: ${typeof HOTEL}, ${!!document.querySelector('#view canvas')}, ${typeof HOTEL !== 'undefined' && HOTEL.busy}`), 4000); setTimeout(() => clearInterval(still), 13000);
     for (let i = 0; i < 60 && !(typeof HOTEL !== 'undefined' && document.querySelector('#view canvas') && !HOTEL.busy); i++) await sleep(250); await sleep(5000);
     const c = document.querySelector('#view canvas'), b = c.getBoundingClientRect(), hits = []; for (let y = .15; y < .9; y += .05) for (let x = .02; x < 1; x += .02) { const p = { clientX: b.left + b.width * x, clientY: b.top + b.height * y }; if (HOTEL.film(p) && document.elementFromPoint(p.clientX, p.clientY) === c) hits.push([p.clientX, p.clientY]); }
     say(`${hits.length} spots on posters`); if (!hits.length) return; const [x, y] = hits[hits.length >> 1];
     const go = async (name, dx) => { const h = at(); ev(c, 'pointerdown', x, y); await sleep(60); const early = IRIS.doing; if (dx) ev(c, 'pointermove', x + dx, y); await sleep(40); const then = IRIS.doing; ev(c, 'pointerup', x + dx, y); await sleep(1500); say(`${name}: ${early}, then ${then}, ${at() !== h ? 'went to ' + at() : 'stayed'}, circle ${IRIS.doing || 'away'}`); };
     await go('swipe over a poster', 60); const [a, z] = [b.left + b.width / 2, b.top + b.height * .02]; say('empty wall: ' + !!HOTEL.film({ clientX: a, clientY: z })); await go('press on a poster', 0); say('DONE, ' + errors + ' errors');
-  })();
+  })().catch(e => say('ERROR ' + e.message));
   /* Stops the circle part way, to look at it. */
   if (/look/.test(location.search)) (async () => { await sleep(4000); const el = document.querySelector('#hero .kind a'), b = el.getBoundingClientRect(); ev(el, 'pointerdown', b.left + 40, b.top + 10); const t = setInterval(() => { if (IRIS.r < innerWidth * .4) { clearInterval(t); window.requestAnimationFrame = () => 0; } }, 1); })();
 })();
