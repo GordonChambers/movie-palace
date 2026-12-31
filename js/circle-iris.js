@@ -65,7 +65,7 @@ const IRIS = (() => {
     press.up = true; wait = setTimeout(letGo, 250);   /* the page should be turning by now */
   }, true);
   /* Without this, a slip of the mouse picks the link up and drags it about, and the click is lost. */
-  addEventListener('dragstart', e => { if (press) e.preventDefault(); }, true);
+  addEventListener('dragstart', e => { if (e.target.closest?.(LINKS)) e.preventDefault(); }, true);
   for (const ev of ['pointercancel', 'contextmenu']) addEventListener(ev, letGo, true);
   addEventListener('blur', e => { if (e.target === self) letGo(); });   /* the window's own. Every press takes the focus off something on the page, and that isn't a reason to stop */
   addEventListener('scroll', () => { scrolled = performance.now(); if (press?.finger && !press.up) letGo(); }, { capture: true, passive: true }); document.addEventListener('visibilitychange', letGo);
